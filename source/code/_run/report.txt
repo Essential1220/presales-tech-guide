@@ -1,0 +1,122 @@
+1.5    块1  RUN      0.1s  （书上没有输出块）
+1.9    块1  RUN      0.0s  （书上没有输出块）
+1.9    块2  ERR      0.1s  NameError: name 'N' is not defined
+1.9    块3  ERR      0.0s  NameError: name 'hits' is not defined
+2.1    块1  RUN      0.0s  （书上没有输出块）
+2.1    块2  ERR      0.0s  NameError: name 'xs' is not defined
+2.2    块1  ERR      0.0s  NameError: name 'np' is not defined
+2.2    块2  ERR      0.0s  NameError: name 'np' is not defined
+2.2    块3  ERR      0.0s  NameError: name 'train_gd' is not defined. Did you mean: 'train_adam'?
+2.2    块5  ERR      0.0s  NameError: name 'np' is not defined
+2.2    块6  RUN      0.0s  （书上没有输出块）
+2.2    块7  ERR      0.0s  NameError: name 'gd' is not defined. Did you mean: 'id'?
+2.3    块1  ERR      0.0s  NameError: name 'np' is not defined
+2.3    块2  ERR      0.1s  NameError: name 'np' is not defined
+2.3    块3  ERR      0.0s  NameError: name 'np' is not defined
+2.4    块1  ERR      0.0s  NameError: name 'np' is not defined
+2.4    块2  RUN      0.0s  （书上没有输出块）
+2.4    块3  ERR      0.0s  NameError: name 'entropy' is not defined
+2.5    块1  ERR      0.0s  NameError: name 'np' is not defined
+2.5    块2  RUN      0.0s  （书上没有输出块）
+2.5    块3  RUN      0.0s  （书上没有输出块）
+2.6    块1  RUN      0.0s  （书上没有输出块）
+2.6    块2  RUN      0.0s  （书上没有输出块）
+2.6    块3  ERR      0.0s  NameError: name 'make_data' is not defined
+2.7    块1  ERR      0.0s  NameError: name 'rng' is not defined
+2.7    块2  ERR      0.1s  NameError: name 'rng' is not defined
+2.7    块3  ERR      0.1s  NameError: name 'np' is not defined
+2.9    块1  ERR      0.1s  NameError: name 'np' is not defined
+2.9    块2  ERR      0.1s  NameError: name 'np' is not defined
+2.9    块3  ERR      0.0s  NameError: name 'score' is not defined
+2.10   块1  ERR      0.0s  NameError: name 'np' is not defined
+2.10   块2  ERR      0.0s  NameError: name 'np' is not defined
+2.10   块3  ERR      0.0s  NameError: name 'np' is not defined
+2.11   块1  ERR      0.0s  NameError: name 'np' is not defined
+2.11   块2  ERR      0.0s  NameError: name 'np' is not defined
+2.11   块3  ERR      0.0s  NameError: name 'X' is not defined
+2.12   块1  ERR      0.0s  NameError: name 'np' is not defined
+2.12   块2  ERR      0.0s  NameError: name 'np' is not defined
+2.12   块3  ERR      0.0s  IndentationError: unexpected indent
+2.13   块1  ERR      0.0s  NameError: name 'np' is not defined
+2.13   块2  ERR      0.0s  NameError: name 'np' is not defined
+2.13   块3  ERR      0.0s  NameError: name 'np' is not defined
+2.14   块1  ERR      0.0s  NameError: name 'np' is not defined
+2.14   块2  RUN      0.0s  （书上没有输出块）
+2.14   块3  ERR      0.0s  NameError: name 'np' is not defined
+2.15   块1  ERR      0.0s  NameError: name 'np' is not defined
+2.15   块2  RUN      0.0s  （书上没有输出块）
+2.15   块3  ERR      0.0s  NameError: name 'np' is not defined
+2.15   块5  RUN      0.1s  （书上没有输出块）
+2.15   块6  RUN      0.0s  （书上没有输出块）
+2.15   块7  ERR      0.0s  NameError: name 'exact_scan' is not defined
+2.16   块1  RUN      0.0s  （书上没有输出块）
+2.16   块2  ERR      0.0s  NameError: name 'math' is not defined. Did you forget to import 'math'?
+2.17   块1  RUN      0.0s  （书上没有输出块）
+2.17   块2  RUN      0.0s  （书上没有输出块）
+2.17   块3  ERR      0.0s  NameError: name 'math' is not defined. Did you forget to import 'math'?
+2.17   块5  ERR      0.1s  NameError: name 'VOCAB' is not defined
+2.17   块6  ERR      0.0s  NameError: name 'np' is not defined
+2.18   块1  ERR      0.0s  NameError: name 'np' is not defined
+2.18   块2  ERR      0.0s  NameError: name 'rng' is not defined
+2.18   块4  ERR      0.0s  NameError: name 'np' is not defined
+2.18   块5  ERR      0.0s  NameError: name 'score' is not defined
+3.1    块1  ERR      0.1s  NameError: name 'np' is not defined
+3.1    块2  ERR      0.0s  NameError: name 'X' is not defined
+3.1    块4  ERR      0.0s  NameError: name 'np' is not defined
+3.1    块5  ERR      0.0s  NameError: name 'step' is not defined
+3.2    块1  BAD      1.3s  相似度 0.00｜3 行 vs 书上 3 行
+3.2    块2  BAD      1.6s  相似度 0.00｜3 行 vs 书上 6 行
+3.3    块1  ERR      0.1s  NameError: name 'np' is not defined
+3.3    块3  ERR      0.1s  NameError: name 'nn' is not defined
+3.3    块4  ERR      0.1s  NameError: name 'nn' is not defined
+3.3    块5  ERR      0.1s  NameError: name 'criterion' is not defined
+3.3    块7  ERR      0.0s  NameError: name 'np' is not defined
+3.4    块1  ERR      0.0s  SyntaxError: 'return' outside function
+3.4    块3  ERR      0.0s  SyntaxError: 'return' outside function
+3.4    块5  ERR      0.1s  NameError: name 'np' is not defined
+3.4    块6  ERR      0.1s  NameError: name 'np' is not defined
+3.4    块7  ERR      0.1s  NameError: name 'np' is not defined
+3.5    块1  ERR      0.1s  NameError: name 'w1' is not defined
+3.5    块2  ERR      0.0s  NameError: name 'pred' is not defined
+3.5    块3  ERR      0.0s  NameError: name 'w1' is not defined
+3.6    块1  RUN      0.2s  （书上没有输出块）
+3.6    块2  RUN      2.9s  （书上没有输出块）
+3.6    块3  RUN      3.3s  （书上没有输出块）
+3.14   块1  RUN      0.0s  （书上没有输出块）
+3.14   块2  RUN      1.5s  （书上没有输出块）
+3.14   块3  RUN      0.1s  （书上没有输出块）
+3.15   块1  RUN      0.7s  （书上没有输出块）
+4.2    块2  RUN      0.1s  （书上没有输出块）
+4.3    块3  RUN      1.6s  （书上没有输出块）
+4.4    块1  RUN      0.0s  （书上没有输出块）
+4.4    块2  BAD      3.3s  相似度 0.25｜4 行 vs 书上 4 行
+4.4    块3  BAD      0.2s  相似度 0.00｜2 行 vs 书上 2 行
+4.5    块2  RUN      0.1s  （书上没有输出块）
+4.9    块1  ERR      0.0s  SyntaxError: invalid decimal literal
+4.10   块1  ERR      0.0s  SyntaxError: invalid character '｜' (U+FF5C)
+5.3    块1  RUN      0.0s  （书上没有输出块）
+5.6    块1  ERR      0.0s  IndentationError: unexpected indent
+6.2    块1  ERR      0.0s  IndentationError: unexpected indent
+6.3    块1  RUN      0.1s  （书上没有输出块）
+7.2    块1  RUN      1.7s  （书上没有输出块）
+7.3    块1  BAD      0.0s  相似度 0.00｜2 行 vs 书上 4 行
+7.8    块1  RUN      0.0s  （书上没有输出块）
+8.3    块1  RUN      0.0s  （书上没有输出块）
+9.2    块1  RUN      0.0s  （书上没有输出块）
+9.5    块1  RUN      0.0s  （书上没有输出块）
+10.2   块1  RUN      0.1s  （书上没有输出块）
+10.6   块1  RUN      0.0s  （书上没有输出块）
+12.3   块1  RUN      3.3s  （书上没有输出块）
+12.4   块1  RUN      0.0s  （书上没有输出块）
+13.2   块1  RUN      0.0s  （书上没有输出块）
+13.3   块1  RUN      0.0s  （书上没有输出块）
+14.6   块1  RUN      0.0s  （书上没有输出块）
+14.8   块1  RUN      0.0s  （书上没有输出块）
+15.1   块1  ERR      0.0s  NameError: name 'List' is not defined. Did you mean: 'list'?
+15.2   块1  ERR      0.0s  SyntaxError: unterminated string literal (detected at line 48)
+15.2   块2  ERR      0.0s  NameError: name 'Optional' is not defined
+16.2   块1  RUN      0.0s  （书上没有输出块）
+18.1   块1  RUN      0.0s  （书上没有输出块）
+19.3   块1  RUN      0.0s  （书上没有输出块）
+19.6   块1  RUN      0.0s  （书上没有输出块）
+19.7   块1  RUN      0.0s  （书上没有输出块）

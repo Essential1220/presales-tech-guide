@@ -1,0 +1,2 @@
+排序 B A D C E  hits=[0, 1, 0, 1]  精准率=0.50 召回率=1.00  各项折扣=[np.float64(1.0), np.float64(0.631), np.float64(0.5), np.float64(0.431)]  DCG=1.062 IDCG=1.631 NDCG=0.651
+排序 A C B D E  hits=[1, 1, 0, 0]  精准率=0.50 召回率=1.00  各项折扣=[np.float64(1.0), np.float64(0.631), np.float64(0.5), np.float64(0.431)]  DCG=1.631 IDCG=1.631 NDCG=1.000

@@ -1,0 +1,149 @@
+# -*- coding: utf-8 -*-
+"""2.13 核实：正文代码真实输出、sklearn PCA 对账、鸢尾花贡献率、
+中间档（8 个方向逐个方差/贡献率/累计）、量纲与异常值对主成分的影响、降维后信息损失。"""
+import numpy as np
+
+print("=" * 60)
+print("① 正文代码真实输出")
+print("=" * 60)
+X = np.array([[1, 2], [2, 1], [3, 4], [4, 3]], dtype=float)
+mean = X.mean(axis=0)
+Xc = X - mean
+print("均值:", mean)
+print("中心化后:\n", Xc)
+C = Xc.T @ Xc / len(Xc)
+print("协方差矩阵:\n", C.round(3))
+vals, vecs = np.linalg.eigh(C)
+order = vals.argsort()[::-1]
+vals, vecs = vals[order], vecs[:, order]
+print("特征值(各方向方差):", vals.round(3))
+print("主成分方向:\n", vecs.round(3))
+rate = vals / vals.sum()
+print("贡献率:", (rate * 100).round(1), "%")
+print("累计贡献率:", (rate.cumsum() * 100).round(1), "%")
+Z = Xc @ vecs[:, :1]
+print("降维后(只留 PC1):\n", Z.round(3))
+
+Y = np.array([[100, 1.0], [100, 1.5], [100, 2.0]])
+C_raw = Y.T @ Y / len(Y)
+v_raw = np.linalg.eigh(C_raw)[1][:, ::-1][:, 0]
+C_cen = (Y - Y.mean(0)).T @ (Y - Y.mean(0)) / len(Y)
+v_cen = np.linalg.eigh(C_cen)[1][:, ::-1][:, 0]
+print("不中心化 第一主成分:", v_raw.round(3))
+print("中心化后 第一主成分:", v_cen.round(3))
+
+P = np.array([[160, 90, 55], [170, 95, 65], [180, 100, 80],
+              [150, 85, 45], [175, 98, 72]], dtype=float)
+mu2 = P.mean(axis=0)
+Pc = P - mu2
+print("均值:", mu2)
+print("去中心化第一行(A):", Pc[0])
+C2 = Pc.T @ Pc / (len(Pc) - 1)
+print("协方差矩阵:\n", C2.round(2))
+vals2, vecs2 = np.linalg.eigh(C2)
+o = vals2.argsort()[::-1]
+vals2, vecs2 = vals2[o], vecs2[:, o]
+if vecs2[0, 0] < 0:
+    vecs2[:, 0] *= -1
+if vecs2[2, 1] < 0:
+    vecs2[:, 1] *= -1
+print("特征值:", [round(float(v), 2) for v in vals2])
+print("贡献率(%):", (vals2 / vals2.sum() * 100).round(1))
+print("v1(体型大小):", vecs2[:, 0].round(3))
+print("v2(相对胖瘦):", vecs2[:, 1].round(3))
+Y2 = Pc @ vecs2[:, :2]
+print("降维结果 A~E:\n", Y2.round(2))
+
+print("\n" + "=" * 60)
+print("② 和 sklearn 对账")
+print("=" * 60)
+from sklearn.decomposition import PCA
+from sklearn.preprocessing import StandardScaler
+p = PCA(n_components=2).fit(X)
+print(f"  4 点例：sklearn explained_variance_={np.round(p.explained_variance_, 4)} "
+      f"（手写 {np.round(vals, 4)}）")
+print(f"  sklearn components_={np.round(p.components_, 3).tolist()}")
+pi = PCA().fit(StandardScaler().fit_transform(P))
+print(f"  五人标准化后 PCA 解释方差比 = {np.round(pi.explained_variance_ratio_ * 100, 1)} "
+      f"（未标准化时 {np.round(vals2 / vals2.sum() * 100, 1)}）")
+
+print("\n== 鸢尾花：正文那组 72.96/22.85/3.67/0.52 核对 ==")
+from sklearn.datasets import load_iris
+iris = load_iris()
+pi2 = PCA().fit(StandardScaler().fit_transform(iris.data))
+ev = pi2.explained_variance_ratio_ * 100
+print("  解释方差比(%) =", np.round(ev, 2))
+print("  累计(%) =", np.round(np.cumsum(ev), 2))
+print("  未标准化时 =", np.round(PCA().fit(iris.data).explained_variance_ratio_ * 100, 2))
+
+print("\n" + "=" * 60)
+print("③ 中间档：鸢尾花 4 个方向逐个拆开 + 每人几维")
+print("=" * 60)
+print(f"  {'方向':<6}{'特征值':>10}{'贡献率':>10}{'累计':>10}{'能不能扔':>10}")
+for i in range(4):
+    print(f"  PC{i + 1:<3}{pi2.explained_variance_[i]:>10.4f}{ev[i]:>9.2f}%{np.cumsum(ev)[i]:>9.2f}%"
+          f"{'留下' if np.cumsum(ev)[i] <= 95.9 else '可扔':>10}")
+print(f"  特征值之和 = {pi2.explained_variance_.sum():.4f}（标准化后每列方差 1，四个方向加起来 = 4）")
+
+print("\n== 换个数自己走一遍用：只留 1 维/2 维损失多少 ==")
+for k in (1, 2, 3):
+    tr = PCA(n_components=k).fit_transform(StandardScaler().fit_transform(iris.data))
+    back = PCA(n_components=k).fit(StandardScaler().fit_transform(iris.data)).inverse_transform(tr)
+    Xs = StandardScaler().fit_transform(iris.data)
+    print(f"  k={k}: 累计贡献率 {np.cumsum(ev)[k - 1]:.2f}%  重构误差(逐点距离均方) = "
+          f"{float(((Xs - back) ** 2).sum(1).mean()):.4f}")
+
+print("\n" + "=" * 60)
+print("④ 改哪会坏：量纲、异常值、中心化")
+print("=" * 60)
+raw = np.array([[160, 90, 55], [170, 95, 65], [180, 100, 80], [150, 85, 45], [175, 98, 72]], float)
+for nm, M in (("米/厘米/公斤混用（身高改厘米）", np.column_stack([raw[:, 0] * 100, raw[:, 1], raw[:, 2]])),
+              ("原样（米公斤：身高 1.6~1.8）", np.column_stack([raw[:, 0] / 100, raw[:, 1], raw[:, 2]]))):
+    vv = np.linalg.eigvalsh((M - M.mean(0)).T @ (M - M.mean(0)) / (len(M) - 1))
+    vv = vv[::-1]
+    print(f"  {nm}: 特征值 {np.round(vv, 4)}  第一主成分贡献率 {vv[0] / vv.sum() * 100:.1f}%")
+print("  → 只改单位，各方向方差的比例就变了；不标准化时贡献率高的那一维只是数字大的那一列")
+
+sc = StandardScaler().fit_transform(raw)
+v0 = PCA(1).fit(sc).components_[0]
+raw_with_outlier = np.vstack([raw, [170, 95, 1000]])
+sc2 = StandardScaler().fit_transform(raw_with_outlier)
+v1 = PCA(1).fit(sc2).components_[0]
+print(f"  无异常值 v1 = {np.round(v0, 3)}")
+print(f"  掺进一个体重=1000 后 v1 = {np.round(v1, 3)}  → 体重系数从 {v0[2]:.3f} 变成 {v1[2]:.3f}")
+print(f"  掺异常值后 PC1 贡献率 = {PCA().fit(sc2).explained_variance_ratio_[0] * 100:.1f}%  vs 干净 {PCA().fit(sc).explained_variance_ratio_[0] * 100:.1f}%")
+
+print("\n== 中心化前后：3 个点全在 (100, 1~2) ==")
+print(f"  不中心化协方差(二阶矩) = {np.round(C_raw, 2).tolist()}  最大特征值 {np.linalg.eigvalsh(C_raw)[::-1][0]:.1f}")
+print(f"  中心化后协方差 = {np.round(C_cen, 4).tolist()}  最大特征值 {np.linalg.eigvalsh(C_cen)[::-1][0]:.4f}")
+
+print("\n== 分米还是厘米？坐高列改成米 ==")
+mm = np.column_stack([raw[:, 0], raw[:, 1] / 100, raw[:, 2]])
+vv = np.linalg.eigvalsh((mm - mm.mean(0)).T @ (mm - mm.mean(0)) / 4)[::-1]
+print(f"  坐高用米：特征值 {np.round(vv, 4)}，PC1 贡献率 {vv[0] / vv.sum() * 100:.1f}%（原样是 {vals2[0] / vals2.sum() * 100:.1f}%）")
+
+print("\n" + "=" * 60)
+print("⑤ 树模型不吃 PCA / 线性模型吃共线性：同数据对照")
+print("=" * 60)
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.model_selection import cross_val_score
+Xf = StandardScaler().fit_transform(iris.data)
+Xp = PCA(n_components=2).fit_transform(Xf)
+y = iris.target
+for nm, A in (("4 维原特征", Xf), ("2 维 PCA 后", Xp)):
+    lr = cross_val_score(LogisticRegression(max_iter=2000), A, y, cv=5).mean()
+    dt = cross_val_score(DecisionTreeClassifier(max_depth=4, random_state=0), A, y, cv=5).mean()
+    print(f"  {nm}: 逻辑回归={lr:.4f}  决策树={dt:.4f}")
+
+print("\n== 高度共线时线性模型系数有多疯 ==")
+b = np.array([0.624, 0.316, 0.715])
+x1 = np.random.default_rng(0).normal(0, 1, 300)
+e1 = np.random.default_rng(1).normal(0, 0.01, 300)
+e2 = np.random.default_rng(2).normal(0, 0.01, 300)
+Xc2 = np.column_stack([x1 + e1, x1 + e2])
+yc = 3.0 * x1
+w = np.linalg.lstsq(np.column_stack([Xc2, np.ones(300)]), yc, rcond=None)[0]
+print(f"  两个几乎相同的列，真系数应各 1.5，拟合出来 = {np.round(w[:2], 3)}（和={w[0] + w[1]:.3f}）")
+print(f"  换成 PCA 后的第一主成分单变量回归：斜率 = "
+      f"{np.linalg.lstsq(PCA(1).fit_transform(Xc2), yc, rcond=None)[0][0]:.3f}（稳定）")

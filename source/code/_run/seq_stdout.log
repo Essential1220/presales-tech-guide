@@ -1,0 +1,109 @@
+1.9    块3/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+1.9    块4/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.2    块1/8 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.2    块2/8 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.2    块3/8 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.2    块4/8 TRUE_ERR 完整代码块 2 个｜NameError: name 'np' is not defined
+2.2    块5/8 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.2    块6/8 TRUE_ERR 完整代码块 2 个｜NameError: name 'np' is not defined
+2.2    块7/8 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.2    块8/8 TRUE_ERR 完整代码块 2 个｜NameError: name 'np' is not defined
+2.3    块1/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.3    块2/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.3    块3/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.3    块4/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.4    块1/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.4    块2/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.4    块3/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.4    块4/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.5    块1/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.5    块2/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.5    块3/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.5    块4/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.6    块3/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'random' is not defined. Did you forget to import 'random'?
+2.6    块4/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'random' is not defined. Did you forget to import 'random'?
+2.7    块1/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'rng' is not defined
+2.7    块2/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'rng' is not defined
+2.7    块3/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'rng' is not defined
+2.7    块4/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'rng' is not defined
+2.9    块1/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.9    块2/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.9    块3/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.9    块4/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.10   块1/5 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.10   块2/5 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.10   块3/5 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.10   块4/5 TRUE_ERR 完整代码块 2 个｜NameError: name 'np' is not defined
+2.10   块5/5 TRUE_ERR 完整代码块 2 个｜NameError: name 'np' is not defined
+2.11   块1/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.11   块2/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.11   块3/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.11   块4/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.12   块1/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.12   块2/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.12   块3/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.12   块4/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.13   块1/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.13   块2/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.13   块3/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.13   块4/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.14   块1/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.14   块2/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.14   块3/4 SEQ_ONLY 完整代码块 1 个｜NameError: name 'np' is not defined
+2.14   块4/4 TRUE_ERR 完整代码块 1 个｜NameError: name 'np' is not defined
+2.15   块1/8 SEQ_ONLY 完整代码块 3 个｜NameError: name 'np' is not defined
+2.15   块2/8 TRUE_ERR 完整代码块 3 个｜NameError: name 'np' is not defined
+2.15   块3/8 SEQ_ONLY 完整代码块 3 个｜NameError: name 'np' is not defined
+2.15   块4/8 TRUE_ERR 完整代码块 3 个｜NameError: name 'np' is not defined
+2.15   块5/8 TRUE_ERR 完整代码块 3 个｜NameError: name 'np' is not defined
+2.15   块6/8 TRUE_ERR 完整代码块 3 个｜NameError: name 'np' is not defined
+2.15   块7/8 SEQ_ONLY 完整代码块 3 个｜NameError: name 'np' is not defined
+2.15   块8/8 TRUE_ERR 完整代码块 3 个｜NameError: name 'np' is not defined
+2.16   块2/3 SEQ_ONLY 完整代码块 1 个｜NameError: name 'math' is not defined. Did you forget to import 'math'?
+2.16   块3/3 TRUE_ERR 完整代码块 1 个｜NameError: name 'math' is not defined. Did you forget to import 'math'?
+2.17   块3/7 SEQ_ONLY 完整代码块 2 个｜NameError: name 'math' is not defined. Did you forget to import 'math'?
+2.17   块4/7 TRUE_ERR 完整代码块 2 个｜NameError: name 'math' is not defined. Did you forget to import 'math'?
+2.17   块5/7 SEQ_ONLY 完整代码块 2 个｜NameError: name 'math' is not defined. Did you forget to import 'math'?
+2.17   块6/7 SEQ_ONLY 完整代码块 2 个｜NameError: name 'math' is not defined. Did you forget to import 'math'?
+2.17   块7/7 TRUE_ERR 完整代码块 2 个｜NameError: name 'math' is not defined. Did you forget to import 'math'?
+2.18   块1/6 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.18   块2/6 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.18   块3/6 TRUE_ERR 完整代码块 2 个｜NameError: name 'np' is not defined
+2.18   块4/6 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.18   块5/6 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+2.18   块6/6 TRUE_ERR 完整代码块 2 个｜NameError: name 'np' is not defined
+3.1    块1/6 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+3.1    块2/6 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+3.1    块3/6 TRUE_ERR 完整代码块 2 个｜NameError: name 'np' is not defined
+3.1    块4/6 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+3.1    块5/6 SEQ_ONLY 完整代码块 2 个｜NameError: name 'np' is not defined
+3.1    块6/6 TRUE_ERR 完整代码块 2 个｜NameError: name 'np' is not defined
+3.3    块1/8 SEQ_ONLY 完整代码块 3 个｜NameError: name 'np' is not defined
+3.3    块2/8 TRUE_ERR 完整代码块 3 个｜NameError: name 'np' is not defined
+3.3    块3/8 SEQ_ONLY 完整代码块 3 个｜NameError: name 'np' is not defined
+3.3    块4/8 SEQ_ONLY 完整代码块 3 个｜NameError: name 'np' is not defined
+3.3    块5/8 SEQ_ONLY 完整代码块 3 个｜NameError: name 'np' is not defined
+3.3    块6/8 TRUE_ERR 完整代码块 3 个｜NameError: name 'np' is not defined
+3.3    块7/8 SEQ_ONLY 完整代码块 3 个｜NameError: name 'np' is not defined
+3.3    块8/8 TRUE_ERR 完整代码块 3 个｜NameError: name 'np' is not defined
+3.4    块1/8 TRUE_ERR 完整代码块 3 个｜SyntaxError: 'return' outside function
+3.4    块2/8 TRUE_ERR 完整代码块 3 个｜SyntaxError: 'return' outside function
+3.4    块3/8 TRUE_ERR 完整代码块 3 个｜SyntaxError: 'return' outside function
+3.4    块4/8 TRUE_ERR 完整代码块 3 个｜SyntaxError: 'return' outside function
+3.4    块5/8 SEQ_ONLY 完整代码块 3 个｜SyntaxError: 'return' outside function
+3.4    块6/8 SEQ_ONLY 完整代码块 3 个｜SyntaxError: 'return' outside function
+3.4    块7/8 SEQ_ONLY 完整代码块 3 个｜SyntaxError: 'return' outside function
+3.4    块8/8 TRUE_ERR 完整代码块 3 个｜SyntaxError: 'return' outside function
+3.5    块1/5 SEQ_ONLY 完整代码块 2 个｜NameError: name 'w1' is not defined
+3.5    块2/5 SEQ_ONLY 完整代码块 2 个｜NameError: name 'w1' is not defined
+3.5    块3/5 SEQ_ONLY 完整代码块 2 个｜NameError: name 'w1' is not defined
+3.5    块4/5 TRUE_ERR 完整代码块 2 个｜NameError: name 'w1' is not defined
+3.5    块5/5 TRUE_ERR 完整代码块 2 个｜NameError: name 'w1' is not defined
+4.10   块1/1 TRUE_ERR 完整代码块 0 个｜SyntaxError: invalid character '｜' (U+FF5C)
+5.6    块1/1 TRUE_ERR 完整代码块 0 个｜IndentationError: unexpected indent
+6.2    块1/1 TRUE_ERR 完整代码块 0 个｜IndentationError: unexpected indent
+15.1   块1/1 SEQ_ONLY 完整代码块 0 个｜NameError: name 'List' is not defined. Did you mean: 'list'?
+15.2   块1/2 TRUE_ERR 完整代码块 0 个｜SyntaxError: unterminated string literal (detected at line 48)
+15.2   块2/2 SEQ_ONLY 完整代码块 0 个｜SyntaxError: unterminated string literal (detected at line 48)
+
+合计 107 个块有问题；其中 TRUE_ERR 47、SEQ_ONLY 60、TO 0

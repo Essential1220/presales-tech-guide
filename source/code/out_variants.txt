@@ -1,0 +1,31 @@
+C:\Users\Administrator\Documents\Qoder\2026-10-15\7e1108bf\code\c_variants.py:17: RankWarning: Polyfit may be poorly conditioned
+  p = np.poly1d(np.polyfit(x, y, deg))
+C:\Users\Administrator\Documents\Qoder\2026-10-15\7e1108bf\code\c_variants.py:17: RankWarning: Polyfit may be poorly conditioned
+  p = np.poly1d(np.polyfit(x, y, deg))
+== 1.4 换一组分数 ==
+  softmax(2,1,0.5) = [0.629 0.231 0.14 ] 和 = 1.0  argmax = 0
+== 1.5 换种子 / 更高次数 ==
+  seed=0 deg= 1 train=0.0170 test=0.0144
+  seed=0 deg=10 train=0.0038 test=0.0330
+  seed=0 deg=20 train=0.0000 test=48.0265
+  seed=1 deg= 1 train=0.0377 test=0.0009
+  seed=1 deg=10 train=0.0186 test=0.0101
+  seed=1 deg=20 train=0.0000 test=258.9767
+== 1.6 加大 λ ==
+  λ=0.1   范数= 1.786 train=0.0159 test=0.0168
+  λ=1.0   范数= 1.608 train=0.0370 test=0.0238
+  λ=10.0  范数= 1.093 train=0.5465 test=0.4498
+  L1 λ=0.1  非零 3/10
+  L1 λ=0.5  非零 2/10
+  L1 λ=2.0  非零 2/10
+== 1.7 改一个预测 ==
+  原样                 TP=3 FP=1 FN=2 TN=4 精确率=0.75 召回率=0.60 准确率=0.70
+  把第 6 个 1 改成 0      TP=3 FP=0 FN=2 TN=5 精确率=1.00 召回率=0.60 准确率=0.80
+== 1.7 真实规模把阈值提到 0.7 ==
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\Qoder\2026-10-15\7e1108bf\code\c_variants.py", line 62, in <module>
+    print("  多项式拟合退化测试：λ=10 时 train=%.4f test=%.4f" % tuple(
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~
+        np.mean((X @ ridge(X, y, 10.0) - y) ** 2) for _ in [0]))
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+TypeError: not enough arguments for format string

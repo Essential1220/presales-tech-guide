@@ -1,0 +1,66 @@
+<h2 id='11-人工智能的发展历程'><span>1.1 人工智能的发展历程</span></h2>
+<p><strong><span>这一节不需要任何前置</span></strong><span>：不要求你会高数、线性代数或编程。全节只出现两次除法（1400 万张图要标多久、1 亿用户摊到每天多少）。它是全书的地图，不是考据。</span></p>
+<p><strong><span>读不懂可以跳</span></strong><span>：这一节整节跳过也不影响后面阅读——后面每一节都会重讲自己的机制。代价只有一个：你不知道"为什么要堆数据、为什么要 GPU、为什么不叫神经网络了"这些问题的答案，而它们恰好是理解大模型的关键。</span></p>
+<p><strong><span>本节内容</span></strong><span></span></p>
+<ol><li><span>主线：七十年只在一件事上打转</span></li><li><span>两条路线：写规则 vs 学规律</span></li><li><span>符号 AI 这条线：图灵测试、达特茅斯、专家系统</span></li><li><span>第一起一落：神经元、感知机与 XOR（1943–1969）</span></li><li><span>第二起一落：反向传播与 SVM（1986–1995）</span></li><li><span>第三起：深度学习元年与 AlexNet（2006–2012）</span></li><li><span>2012 年为什么能爆发：三个条件</span></li><li><span>大一统与新纪元：Transformer 和 ChatGPT（2017–2022）</span></li><li><span>一张表带走七十年</span></li><li><span>三次范式切换：规则驱动 → 数据驱动 → 规模驱动</span></li><li><span>本节回顾</span></li></ol>
+<h3 id='d11-thread'><span>主线：七十年只在一件事上打转</span></h3>
+<p><span>先给你一句话，后面所有名字都是它的注脚：</span><strong><span>七十年里，AI 一直在争同一件事——知识从哪来。</span></strong></p>
+<p><span>三个答案依次登场：第一段时期认为</span><strong><span>知识由人写成规则</span></strong><span>；第二段时期改成</span><strong><span>知识由机器从数据里学</span></strong><span>；最近这段发现</span><strong><span>知识和规模是一回事</span></strong><span>——数据、算力、参数量一起放大，能力就自己长出来。</span></p>
+<p><span>顺带说清这条线能预测什么，因为它不是只在历史里有用：</span><strong><span>每次寒冬都是承诺跑在了技术前面</span></strong><span>（上一段时期的做法被吹成通用智能，结果兑现不了）；</span><strong><span>每次复苏都是卡住它的那个条件被解开</span></strong><span>。今天判断一个 AI 承诺靠不靠谱，用的还是这一条。项目里遇到"我们上个 AI 项目 2018 年做了一半停了"，答案九成在这条线上。</span></p>
+<p><span>本节出现的算法名字，</span><strong><span>记不住可以直接忘</span></strong><span>；只有三句因果需要你留下：规则写不完、单层切不开 XOR、2012 年三块拼图凑齐了。</span></p>
+<h3 id='d11-paths'><span>两条路线：写规则 vs 学规律</span></h3>
+<p><span>人工智能（AI）就是让机器做原本要靠人的智力才能做的事，比如认字、下棋、对话。七十年来并行着两条路：</span></p>
+<ol><li><strong><span>符号 AI</span></strong><span>：人把知识写成规则交给机器，比如"体温 &gt; 38.5 ℃ 且咳嗽 → 疑似感冒"。机器只负责按规则往下推</span></li><li><strong><span>神经网络</span></strong><span>：模仿动物神经元的连接方式，人不写规则，只给大量例子，让机器自己把规律调出来</span></li></ol>
+<p><span>注意这两条</span><strong><span>不是先后演化关系，是同时并行</span></strong><span>的。今天"深度学习"的祖先属于第二条，它在 1940 年代就出现了，中间三起两落，直到最近十几年才真正出头。为什么这条线走得这么慢，是这一节要回答的问题。</span></p>
+<h3 id='d11-symbolic'><span>符号 AI 这条线：图灵测试、达特茅斯、专家系统</span></h3>
+<p><span>这条线上有四个点，每个点只需记一件事：</span></p>
+<ul><li><strong><span>1950 年，图灵测试</span></strong><span>：图灵提出一个判法——让人隔着屏幕和对方聊天，分不清对面是人还是机器，就该承认这台机器有智能。他给的设想是</span><strong><span>五分钟对话里骗过三成评委</span></strong><span>。它的意义不在判法本身，而在</span><strong><span>第一次把"机器有没有智能"变成一个能操作的问题</span></strong></li><li><strong><span>1956 年，达特茅斯会议</span></strong><span>：一批科学家开会，第一次正式提出"人工智能"这个名字，AI 从此是一门学科。会议之所以出名，是因为它的提案口气——"学习或智能的任何其他方面，</span><strong><span>原则上都能精确描述到让一台机器去模拟</span></strong><span>"。就是这个"原则上"，成了后来二十年要还的债</span></li><li><strong><span>1966 年，ELIZA</span></strong><span>：能和人简单对话的聊天程序，做法是"看到关键词就套固定句式"。它能模仿心理治疗师的语气，却完全不懂自己在说什么——这是第一次让大家看到</span><strong><span>"看起来聪明"和"真的聪明"差多远</span></strong></li><li><strong><span>1980 年代，专家系统</span></strong><span>：把某个行业专家的经验写成成百上千条"如果……就……"的规则，用在医疗诊断、设备故障排查。窄场景里确实好用，也就到此为止了</span></li></ul>
+<p><span>符号 AI 为什么退潮？一句话：</span><strong><span>世界上的情况太多，人写不完所有规则。</span></strong><span>一个系统动辄几千条规则，换个场景得从头写；规则没覆盖到的情况直接失灵；而且写规则的人往往不懂业务、懂业务的人写不出规则（这一条到今天做企业知识库时还会遇到）。成本高、不通用，1990 年代热度就退了。</span><strong><span>这正是后来"让机器自己学规律"的出发点。</span></strong></p>
+<h3 id='d11-first'><span>第一起一落：神经元、感知机与 XOR（1943–1969）</span></h3>
+<p><span>神经网络这条线的起点是一个数学玩具：</span></p>
+<ul><li><strong><span>1943 年，人工神经元</span></strong><span>：麦卡洛克和皮茨把一个神经元写成式子——几个输入各乘一个权重、加起来，超过门槛就输出 1，否则输出 0。代个数看：输入 (1, 0)、权重 (0.6, 0.6)、门槛 0.5，那么 1×0.6 + 0×0.6 = 0.6 &gt; 0.5，输出 1</span></li><li><strong><span>1958 年，感知机</span></strong><span>：罗森布拉特让这种神经元</span><strong><span>能自己调权重</span></strong><span>——答错了就把权重往正确方向挪一点，例子看多了就学会简单分类。这是"机器自己学"第一次真的跑起来，神经网络迎来第一次春天</span></li><li><strong><span>1969 年，第一次寒冬</span></strong><span>：明斯基在《感知机》一书里指出，单个感知机连 XOR 都学不会，批评击中要害，经费撤走，研究停滞十多年</span></li></ul>
+<p><span>XOR（异或）是这么个问题：两个输入</span><strong><span>相同就输出 0，不同就输出 1</span></strong><span>。把四种输入画在平面上，(0,0) 和 (1,1) 是一类、(0,1) 和 (1,0) 是另一类——它们是棋盘格错开的，</span><strong><span>任何一条直线都把它们分成两半</span></strong><span>。单个感知机做的事就是"画一条直线分两边"，所以它天生做不了。</span></p>
+<p><span>这里要分清两件事，很多人把这当成明斯基"否定了神经网络"，其实不是：他否定的</span><strong><span>是单层</span></strong><span>。多层网络叠起来就能切开这个问题，明斯基自己也知道，只是当时不知道怎么训练多层——这个问题要等 1986 年才还上。XOR 为什么切不开，3.1 会用图讲清。</span></p>
+<h3 id='d11-second'><span>第二起一落：反向传播与 SVM（1986–1995）</span></h3>
+<ul><li><strong><span>1986 年，第二次春天</span></strong><span>：多层网络能解 XOR，但没人会训练它——最后答错了，几百个权重各该改多少？辛顿等人系统阐述了</span><strong><span>反向传播</span></strong><span>：把输出端的错倒推回去，一层层算出每个权重该担多少责任，多层网络从此训得动。这一句就是全书第三篇的地基，机制在 3.5 从头推一遍</span></li><li><strong><span>1995 年，第二次寒冬</span></strong><span>：这次不是被数学打败，</span><strong><span>是被时代条件打败</span></strong><span>。SVM（支持向量机：找一条分得最宽的分类线，数学上漂亮、在小数据上效果极好）兴起，加上当时数据少、电脑慢——一个神经网络要训几周，效果还不如 SVM，神经网络再次进入低谷</span></li></ul>
+<p><span>这一时期整个领域的主流变成了</span><strong><span>机器学习</span></strong><span>：SVM、决策树这类算法从数据里学规律，撑起垃圾邮件过滤、语音识别等商用。但留了一个没解决的地方：</span><strong><span>"该看哪些特征"还得人来定</span></strong><span>。特征工程靠手艺，所以图片和自然语言一直难有突破——这一句直接对应 2.11 和第三篇的起因。</span></p>
+<h3 id='d11-third'><span>第三起：深度学习元年与 AlexNet（2006–2012）</span></h3>
+<ul><li><strong><span>2006 年，深度学习元年</span></strong><span>：大多数人已经放弃神经网络时，辛顿坚持了下来。他和学生发表</span><strong><span>深度信念网络</span></strong><span>的论文，用"一层一层先各自预训练、再接起来"的办法训出了更深的网络，并把</span><strong><span>Deep Learning（深度学习）</span></strong><span>这个名字立了起来——</span><strong><span>故意和被看衰的"神经网络"划清界限</span></strong><span>，改名换运气的典型案例。辛顿后来拿了 2024 年诺贝尔物理学奖</span></li><li><strong><span>2012 年，AlexNet 夺冠</span></strong><span>：ImageNet 是一个图像识别比赛，题目是给 1000 个类别的图片分类（比赛用的训练子集约 120 万张）。辛顿的学生用 8 层卷积网络 AlexNet 拿下</span><strong><span>top-5 错误率 15.3%</span></strong><span>——top-5 是"让网络给 5 个候选答案，5 个里还没有正确答案"才算错，按这个口径 1000 张约错 153 张。第二名用的是传统方法，错误率高出约 11 个百分点，也就是每 1000 张多错约 110 张。差距大到全行业当场转向深度学习</span></li></ul>
+<p><span>值得停一下的是这个对比的性质：传统方法那 10 个百分点，是</span><strong><span>几十个实验室几十年调特征调出来的上限</span></strong><span>；AlexNet 那 15.3% 是</span><strong><span>把原图直接喂进去、连"该看哪些特征"都没人设计</span></strong><span>得到的。2.11 说"70% 的工作量在数据侧"，从这里开始松动。</span></p>
+<h3 id='d11-why2012'><span>2012 年为什么能爆发：三个条件</span></h3>
+<p><span>AlexNet 的算法思路不比 1986 年新多少，</span><strong><span>变的是条件</span></strong><span>。三块拼图同时到位：</span></p>
+<ul><li><strong><span>数据</span></strong><span>：李飞飞主导的 ImageNet 数据集有约 1400 万张人工标注图片（2012 年比赛用的训练子集约 120 万张）。一个人一秒标一张、不吃不睡也要标约 162 天（1400 万 ÷ 86400 秒）。此前公开数据集只有几万张，深层网络根本喂不饱——这也是当年 SVM 占优的根本原因，不是它更强，是数据只够它用</span></li><li><strong><span>算力</span></strong><span>：神经网络的计算主体是大量互相独立的乘加，GPU（显卡）能同时算成千上万个。2012 年前后 GPU 集群第一次被系统性地用进训练，把训练时间从几周压到几天</span></li><li><strong><span>训练技巧</span></strong><span>：ReLU（负数归零、正数原样通过的激活函数，见 3.3）、Dropout（训练时随机扔掉一部分神经元，逼网络别死记硬背，见 1.6）、更讲道理的权重初始化（见 3.3 的"方差守恒"）——三样加在一起，深层网络才训得动、不容易学偏</span></li></ul>
+<p><span>把这三块记住，因为它们在后面还会各自再出现一次：</span><strong><span>数据</span></strong><span>变成第四篇的预训练语料（4.11），</span><strong><span>算力</span></strong><span>变成第十三篇的成本账，</span><strong><span>技巧</span></strong><span>变成第三篇的训练工程（3.6）。今天判断"这个场景能不能上深度学习"，用的仍然是这三块齐不齐。</span></p>
+<h3 id='d11-transformer'><span>大一统与新纪元：Transformer 和 ChatGPT（2017–2022）</span></h3>
+<ul><li><strong><span>2017 年，Transformer</span></strong><span>：Google 发表论文《Attention Is All You Need》，提出 Transformer 结构。它是</span><strong><span>用已有部件组装出来的</span></strong><span>——注意力、残差连接、层归一化，都不是新发明，新的是把它们组合成一个通用、好并行、能一路放大的骨架。刚出来时并不轰动，连 Google 自己都没充分意识到它的价值。之后它统一了文本、图像、语音，是今天所有大模型的底座（3.11、3.12 拆开讲）</span></li><li><strong><span>2022 年，ChatGPT</span></strong><span>：OpenAI 发布 ChatGPT，上线两个月月活跃用户破 1 亿，平均每天新增约 167 万人（1 亿 ÷ 60 天）。技术没有突变，</span><strong><span>变的是它第一次好用到普通人也愿意用</span></strong><span>——生成式 AI 时代由此开启</span></li></ul>
+<p><span>这里有个容易被讲错的地方：ChatGPT 不是"新算法赢了"，而是</span><strong><span>2017 年的骨架 + 2012 年那三块拼图继续各自放大后的产物</span></strong><span>。把大模型当成一个算法突破来看，就会得出"我们也训一个自己的大模型"这种结论；把它当成条件的产物，才会先问自己数据、算力、技巧够不够。</span></p>
+<h3 id="d11-timeline"><span>一张表带走七十年</span></h3>
+<figure><table><thead><tr><th><span>年代</span></th><th><span>事件</span></th><th><span>关键人物</span></th><th><span>起落的因果</span></th></tr></thead><tbody>
+<tr><td><span>1950</span></td><td><span>图灵测试</span></td><td><span>图灵</span></td><td><span>第一次给"机器智能"一个能操作的定义</span></td></tr>
+<tr><td><span>1956</span></td><td><span>达特茅斯会议，"人工智能"得名</span></td><td><span>麦卡锡、明斯基等</span></td><td><span>符号 AI 路线开启，承诺过高</span></td></tr>
+<tr><td><span>1966</span></td><td><span>ELIZA 聊天程序</span></td><td><span>魏岑鲍姆</span></td><td><span>第一次暴露"看起来聪明"≠"真的聪明"</span></td></tr>
+<tr><td><span>1980s</span></td><td><span>专家系统商用</span></td><td><span>费根鲍姆等</span></td><td><span>规则写不完，1990s 退潮</span></td></tr>
+<tr><td><span>1943</span></td><td><span>人工神经元模型</span></td><td><span>麦卡洛克、皮茨</span></td><td><span>把神经元写成一个式子</span></td></tr>
+<tr><td><span>1958</span></td><td><span>感知机（第一次春天）</span></td><td><span>罗森布拉特</span></td><td><span>"错了就改"，机器第一次自己学</span></td></tr>
+<tr><td><span>1969</span></td><td><span>《感知机》批判 XOR（第一次寒冬）</span></td><td><span>明斯基、帕普特</span></td><td><span>卡的是单层极限，不是神经网络本身</span></td></tr>
+<tr><td><span>1986</span></td><td><span>反向传播（第二次春天）</span></td><td><span>辛顿等</span></td><td><span>补上 1969 欠的训练方法</span></td></tr>
+<tr><td><span>1995</span></td><td><span>SVM 兴起（第二次寒冬）</span></td><td><span>统计学习学派</span></td><td><span>卡的是数据和算力，不是理论</span></td></tr>
+<tr><td><span>2006</span></td><td><span>深度信念网络，"深度学习"得名</span></td><td><span>辛顿</span></td><td><span>逐层预训练破局，改名换运气</span></td></tr>
+<tr><td><span>2012</span></td><td><span>AlexNet 夺冠 ImageNet</span></td><td><span>辛顿学生团队</span></td><td><span>数据 + 算力 + 技巧三块拼图齐了</span></td></tr>
+<tr><td><span>2017</span></td><td><span>Transformer</span></td><td><span>Google 团队</span></td><td><span>已有部件组装成大一统骨架</span></td></tr>
+<tr><td><span>2022</span></td><td><span>ChatGPT</span></td><td><span>OpenAI</span></td><td><span>骨架与三块拼图继续放大的产物</span></td></tr>
+</tbody></table></figure>
+<h3 id='d11-paradigm'><span>三次范式切换：规则驱动 → 数据驱动 → 规模驱动</span></h3>
+<p><span>把七十年压成三个阶段，每个阶段改的都是"知识从哪来"：</span></p>
+<ol><li><strong><span>规则驱动</span></strong><span>（符号 AI、专家系统）：知识全靠人写成规则。写多少，机器就会多少</span></li><li><strong><span>数据驱动</span></strong><span>（机器学习、早期深度学习）：人只给数据和答案，机器自己找规律。给 1 万封标好的邮件，它自己学会分辨垃圾邮件</span></li><li><strong><span>规模驱动</span></strong><span>（大模型）：还是那套方法，把数据量、算力、参数量一起往上加，能力跟着涨，甚至冒出没专门教过的本事</span></li></ol>
+<p><span>第三次切换最反直觉的地方：</span><strong><span>"涌现"不是新机制，是量变让原来不能做的事变得能做</span></strong><span>——就像单个神经元什么也不是，一百万个连起来就能认字。这条因果要到 4.1 和 3.14 才真正讲清，这里先把名字对上。</span></p>
+<hr />
+<figure><table><thead><tr><th><span>范式</span></th><th><span>知识从哪来</span></th><th><span>代表方法</span></th><th><span>数据需求</span></th><th><span>能力上限由什么决定</span></th></tr></thead><tbody>
+<tr><td><span>规则驱动</span></td><td><span>人写成规则</span></td><td><span>专家系统、规则引擎</span></td><td><span>不需要数据</span></td><td><span>人能写出多少条规则</span></td></tr>
+<tr><td><span>数据驱动</span></td><td><span>机器从数据里学</span></td><td><span>SVM、决策树、早期神经网络</span></td><td><span>几千到几十万条标注</span></td><td><span>特征质量与数据量</span></td></tr>
+<tr><td><span>规模驱动</span></td><td><span>海量数据 + 算力堆出来</span></td><td><span>大模型（Transformer）</span></td><td><span>万亿 Token 级</span></td><td><span>参数量、数据量、算力的乘积</span></td></tr>
+</tbody></table></figure>
+<h3 id='recap-11'><span>本节回顾</span></h3>
+<p><span>回头串一遍：七十年争的是"知识从哪来"。人写规则这条路（符号 AI）走到专家系统就撞墙——情况太多，规则写不完；换成机器从数据学，1943 年的神经元、1958 年的感知机让机器第一次自己学起来，1969 年却卡在"单层画一条直线切不开 XOR"上；1986 年补上训练方法（反向传播），又卡在数据和算力，1995 年被 SVM 压住；2006 年改名再出发，2012 年 1400 万张图、显卡并行、ReLU 与 Dropout 三块拼图凑齐，AlexNet 把 top-5 错误率做到 15.3%、比第二名低约 11 个百分点，全行业转向；2017 年 Transformer 把已有部件组装成通用骨架，2022 年 ChatGPT 是这条线继续放大的结果。两次寒冬天都不缺聪明人，缺的是兑现承诺的条件。</span></p>
+<p><strong><span>这一节在后面反复出现的地方</span></strong><span>：XOR 为什么切不开在 3.1；反向传播怎么算责任在 3.5；特征工程为什么占 70% 工作量在 2.11；SVM 与核函数在 2.16；数据与算力这两块怎么变成今天的成本账在第十三篇；改名换运气的深层版本（为什么"深度"能成）在 3.14。</span></p>
+<p><strong><span>合上书答两问</span></strong><span>：① 两次寒冬分别卡在什么条件上？② 为什么说 ChatGPT 不是"新算法赢了"？答不出就回看第 4、5 段和第 8 段。想再快过一遍，只看本节那张年代表最后一列"起落的因果"。</span></p>

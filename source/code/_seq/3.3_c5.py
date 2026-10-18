@@ -1,0 +1,43 @@
+rng = np.random.default_rng(0)
+d = 512                       # 每层 512 个神经元 = fan_in
+x = rng.standard_normal(d)    # 输入信号，方差约 1
+for _ in range(6):            # 6 层纯线性层，不带激活，先只考察尺度本身
+    W = rng.standard_normal((d, d)) * std
+    v = W @ v                 # 一层：矩阵乘向量
+
+
+import numpy as np
+
+rng = np.random.default_rng(0)
+d = 512                                  # 每层 512 个神经元
+x = rng.standard_normal(d)               # 输入信号，方差约 1
+
+for name, std in [("std=1.0      ", 1.0),
+                  ("std=0.01     ", 0.01),
+                  ("std=1/√512   ", 1 / np.sqrt(512))]:
+    v = x.copy()
+    trace = [float(np.var(v))]
+    for _ in range(6):                   # 6 层纯线性层，每层 W ~ N(0, std²)
+        W = rng.standard_normal((d, d)) * std
+        v = W @ v
+        trace.append(float(np.var(v)))
+    print(name, "第0层 %.2f → 第3层 %.2e → 第6层 %.2e"
+          % (trace[0], trace[3], trace[6]))
+
+
+model = nn.Sequential(
+    nn.Linear(1, 1, bias=False),   # 组件一：一个神经元（没有激活函数时它就是乘一个数）
+    nn.ReLU(),                     # 组件二：弯折
+    nn.Linear(1, 1, bias=False), nn.ReLU(),
+    nn.Linear(1, 1, bias=False),
+)
+
+
+criterion = nn.MSELoss()                              # 组件三：回归用均方误差
+optimizer = torch.optim.SGD(model.parameters(), lr=0.01)   # 组件四：w ← w − η·g
+
+
+loss = criterion(model(x), t)   # ① 前向：算预测和扣分
+optimizer.zero_grad()           # ② 清空上一轮梯度（PyTorch 默认累加！）
+loss.backward()                 # ③ 反向：自动算每个参数的梯度（3.5 讲它怎么算）
+optimizer.step()                # ④ 更新：按梯度改三个权重

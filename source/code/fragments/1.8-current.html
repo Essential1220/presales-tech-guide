@@ -1,0 +1,175 @@
+<h2 id='112-回归场景的模型评估指标有哪些'><span>1.8 回归问题的评估指标</span></h2>
+<p><strong><span>1.7 数的是格子（对没对），本节数的是尺子（差多少）</span></strong><span>：回归的输出是连续数值，没有"选对/选错"这回事，只能量误差。所有指标都从同一个东西出发——每个样本的"预测减真实"。看起来四个指标花样多，其实差别只有一件事：<strong><span>大误差被放大几倍</span></strong>。</span></p>
+<p><strong><span>读懂这节需要会</span></strong><span>：会算平均数、知道平方怎么算（0.3² = 0.09、2² = 4）、知道 √ 是开平方。不需要微积分。</span><br /><strong><span>读不懂可以跳</span></strong><span>：只记"RMSE 重罚大误差、MAE 宽容、R² 是比一直猜平均值好多少"这三句就能往下读；但残差那三张图是模型体检的入口，做交付验收（10.3）时迟早要用。</span></p>
+
+<h3 id='d112-baseline'><span>先立一个基线：一切评估的起点</span></h3>
+<p><span>动手建复杂模型之前，先做一件小事：<strong><span>训一个尽可能简单、但流程完整的模型</span></strong>——这叫<strong><span>基线模型（Baseline）</span></strong>。它的意义不是准，而是给后续所有优化立一把尺子：复杂模型的指标必须和基线比出差距，才配叫"有提升"；和基线打平，说明复杂度白花了。回归任务的基线甚至可以简陋到"永远预测平均值"——连它都跑不赢的模型，直接回炉。</span></p>
+<p><span>下面用一份<strong><span>模拟房价数据</span></strong>演示完整的评估流程（真实数据集会有同款毛病，比如经典加州房价数据把 50 万美元以上的房子全部截断记录成 5.0）：三个特征——家庭收入、房龄、房间数——预测房价，数据里故意留了两个真实世界常见问题：<strong><span>噪声随房价放大</span></strong>（房子越贵估价越飘）和 <strong><span>5.0 截断</span></strong>（采集时封顶）。基线就用第二篇最简单的线性回归，闭式解一行拟合：</span></p>
+<pre class="md-fences md-end-block" spellcheck="false" lang="python">import numpy as np
+np.random.seed(0)
+n = 2000
+income = np.random.uniform(0.5, 12, n)     # 家庭收入
+age    = np.random.uniform(1, 52, n)       # 房龄
+rooms  = np.random.uniform(2, 9, n)        # 房间数
+y = 0.45*income - 0.008*age + 0.06*rooms + np.random.randn(n)*(0.05 + 0.06*income)
+y = np.clip(y, 0.15, 5.0)                  # 数据采集截断：全部封顶 5.0
+
+X = np.column_stack([income, age, rooms, np.ones(n)])
+idx = np.random.permutation(n)
+tr, te = idx[:1600], idx[1600:]
+w, *_ = np.linalg.lstsq(X[tr], y[tr], rcond=None)   # 闭式解拟合基线
+pred = X[te] @ w
+res = y[te] - pred
+
+skew = float(np.mean((res - res.mean())**3) / res.std()**3)
+mae = np.mean(np.abs(res)); rmse = np.sqrt(np.mean(res**2))
+print(f"系数: 收入 {w[0]:.3f} 房龄 {w[1]:.3f} 房间 {w[2]:.3f} 截距 {w[3]:.3f}")
+print(f"残差均值 {res.mean():+.4f} | 标准差 {res.std():.4f} | 偏度 {skew:+.3f}")
+print(f"真实值恰好 5.00 的样本: {(y[te]==5.0).sum()} / {len(te)}（截断）")
+lo, hi = res[y[te] &lt; 2.5], res[y[te] &gt;= 2.5]
+print(f"低价段残差 std {lo.std():.4f} | 高价段残差 std {hi.std():.4f}（漏斗）")
+print(f"MAE {mae:.4f} vs RMSE {rmse:.4f}，差 {rmse-mae:.4f}（离群误差把 RMSE 拉高）")</pre>
+<p><strong><span>实测输出</span></strong><span>：</span></p>
+<pre class="md-fences md-end-block" spellcheck="false" lang="txt">系数: 收入 0.417 房龄 -0.007 房间 0.059 截距 0.096
+残差均值 +0.0210 | 标准差 0.3870 | 偏度 -0.135
+真实值恰好 5.00 的样本: 47 / 400（截断）
+低价段残差 std 0.2566 | 高价段残差 std 0.4450（漏斗）
+MAE 0.2904 vs RMSE 0.3876，差 0.0971（离群误差把 RMSE 拉高）</pre>
+<p><span>先学读数三招：一，<strong><span>系数对上了吗</span></strong>——收入 0.417 对真值 0.45，房龄 −0.007 对 −0.008，基线把大致规律找回来了；二，<strong><span>RMSE 与 MAE 的差距</span></strong>——差了 0.097，说明有一批大偏差样本在拉高 RMSE，误差分布不均匀；三，<strong><span>残差均值</span></strong>接近 0 说明没有系统性偏移。更细的病灶要看下面的残差分析。</span></p>
+<h3 id='d112-err'><span>起点：误差</span></h3>
+<p><span>分类看"对不对"，回归（预测一个连续数值，见 1.4）看"差多少"。所有回归指标都从</span><strong><span>误差</span></strong><span>出发：</span></p>
+<p><code>误差 = 预测值 − 真实值</code></p>
+<p><span>本节用代码里的 5 个点，最后一个真实值 21 是异常值，模型只猜了 8：</span></p>
+<ul><li><span>真实值 y_true = [3, 5, 2.5, 7, 21]</span></li><li><span>预测值 y_pred = [2.8, 5.2, 2.4, 6.8, 8]</span></li><li><span>误差 = [−0.2, 0.2, −0.1, −0.2, −13]</span></li></ul>
+<p><span>误差有正有负，直接平均会正负抵消，一个猜高 5、一个猜低 5，平均误差是 0，看着像完美模型。所以要么取绝对值，要么取平方，</span><strong><span>几个指标的区别就在怎么处理这个误差</span></strong><span>。</span></p>
+<h3 id='d112-mae'><span>MAE：平均差多少</span></h3>
+<p><strong><span>MAE</span></strong><span>（Mean Absolute Error，平均绝对误差）。大白话：把每个误差去掉正负号，再求平均，就是"平均每次猜偏多少"。</span></p>
+<p><code>MAE = (|e₁| + |e₂| + … + |eₙ|) ÷ n</code></p>
+<ul><li><span>eᵢ：第 i 个样本的误差</span></li><li><span>|eᵢ|：绝对值，去掉正负号</span></li><li><span>n：样本数</span></li></ul>
+<p><span>代入：(0.2 + 0.2 + 0.1 + 0.2 + 13) ÷ 5 = 13.7 ÷ 5 = </span><strong><span>2.74</span></strong><span>。MAE 和真实值同单位，预测房价（万元）时 MAE = 2.74 就是平均差 2.74 万元，越小越好。每个误差按原样计入，13 只是 0.2 的 65 倍，所以 MAE 对异常值比较宽容。</span></p>
+<h3 id='d112-mse'><span>MSE 与 RMSE：重罚大误差</span></h3>
+<p><strong><span>MSE</span></strong><span>（Mean Squared Error，均方误差）。大白话：把每个误差先平方，再求平均。</span></p>
+<p><code>MSE = (e₁² + e₂² + … + eₙ²) ÷ n</code></p>
+<ul><li><span>eᵢ²：误差的平方，负数平方后也是正数</span></li><li><span>n：样本数</span></li></ul>
+<p><span>代入：0.04 + 0.04 + 0.01 + 0.04 + 169 = 169.13，除以 5 得 </span><strong><span>33.83</span></strong><span>。</span></p>
+<p><span>看这 169.13 的构成：</span><strong><span>13² = 169 一项就占了 99.9%</span></strong><span>，前四个点加起来才 0.13。平方让小误差变得更小（0.2² = 0.04），大误差变得更大（13² = 169），这就是"重罚大误差"：用 MSE 训练，模型会拼命先把最离谱的那个点拉回来。它的缺点是单位也被平方了，房价的 MSE 单位是"万元²"，没法直接读。</span></p>
+<p><strong><span>RMSE</span></strong><span>（Root Mean Squared Error，均方根误差）就是给 MSE 开平方根，单位回到和真实值一样：</span></p>
+<p><code>RMSE = √MSE</code></p>
+<p><span>代入：√33.83 ≈ </span><strong><span>5.82</span></strong><span>。同一组数据，MAE 是 2.74，RMSE 是 5.82，两倍多。</span><strong><span>RMSE 明显大于 MAE，说明误差里有少数特别大的</span></strong><span>；如果所有误差大小差不多，两者会很接近。RMSE 既保留了重罚大误差，又和真实值同单位，是回归最常用的指标。</span></p>
+<h3 id='d112-r2'><span>R²：比一直猜平均值好多少</span></h3>
+<p><span>MAE = 2.74 算好还是差？预测房价（几百万）时很好，预测体温时很差。MAE、RMSE 都带单位，跨任务没法比。</span><strong><span>R²</span></strong><span>（决定系数）给出一个不带单位的分数。大白话：拿一个最笨的模型当基准，它不管输入是什么，永远猜真实值的平均数；R² 就是你的模型比它好多少。</span></p>
+<p><code>R² = 1 − 模型的误差平方和 ÷ 一直猜平均值的误差平方和</code></p>
+<ul><li><span>模型的误差平方和：Σ(预测值 − 真实值)²，也叫残差平方和</span></li><li><span>一直猜平均值的误差平方和：Σ(平均值 − 真实值)²，也叫总平方和</span></li><li><span>比值越小，说明模型的误差比笨办法小得越多</span></li></ul>
+<p><span>代入：</span></p>
+<ol><li><span>真实值平均 = (3 + 5 + 2.5 + 7 + 21) ÷ 5 = 7.7</span></li><li><span>一直猜 7.7 的误差：−4.7、−2.7、−5.2、−0.7、13.3，平方和 = 22.09 + 7.29 + 27.04 + 0.49 + 176.89 = 233.8</span></li><li><span>模型的误差平方和 = 169.13（上面算过）</span></li><li><span>R² = 1 − 169.13 ÷ 233.8 ≈ 1 − 0.723 = </span><strong><span>0.277</span></strong></li></ol>
+<p><span>怎么读：</span></p>
+<ul><li><span>R² = 1：模型误差为 0，完美</span></li><li><span>R² = 0.8：模型消掉了笨办法 80% 的误差，常说"解释了 80% 的波动"</span></li><li><span>R² = 0：和一直猜平均值一样，白训练了</span></li><li><span>R² &lt; 0：比一直猜平均值还差，模型有问题</span></li></ul>
+<p><span>这里只有 0.277，前四个点几乎全对，却被那个 13 的大误差拖垮了。</span></p>
+<h3 id='d112-mape'><span>MAPE：按百分比算误差</span></h3>
+<p><strong><span>MAPE</span></strong><span>（Mean Absolute Percentage Error，平均绝对百分比误差）。大白话：每个点偏了真实值的百分之几，再求平均。</span></p>
+<p><code>MAPE = (|e₁| ÷ |y₁| + … + |eₙ| ÷ |yₙ|) ÷ n × 100%</code></p>
+<ul><li><span>eᵢ：误差</span></li><li><span>yᵢ：真实值，用来把误差换算成百分比</span></li></ul>
+<p><span>简单例子：真实销量 100，预测 90，偏了 10 ÷ 100 = 10%；真实销量 50，预测 55，偏了 5 ÷ 50 = 10%。MAPE = 10%。它没有单位，"平均偏 10%"业务方一听就懂，也能拿来比较销量和价格这种量级完全不同的预测。</span></p>
+<p><span>代入本节 5 个点：6.7%、4%、4%、2.9%、61.9%，平均约 15.9%。</span></p>
+<p><span>缺点出在分母上：</span><strong><span>真实值接近 0 时，MAPE 会爆炸</span></strong><span>。真实值 0.1、预测 1.1，只差 1，百分比误差却是 1 ÷ 0.1 = 1000%；真实值正好是 0 时，直接除以 0，算不出来。销量常有 0 的场景（比如冷门商品某天卖 0 件）不要用 MAPE。</span></p>
+<h3 id='d112-code'><span>代码实现</span></h3>
+<p><span>下面按定义算四个指标，再去掉异常值重算一遍，对比 MAE 和 RMSE 的变化：</span></p><p><strong><span>这段代码打印 2 行</span></strong><span>，盯的是同一份预测在两种口径下的 <code>MAE</code> 和 <code>RMSE</code>：含异常值时 RMSE 是 MAE 的两倍多，砍掉那个点后两者相等。这一个对比就把"MSE/RMSE 重罚大误差"演出来了。</span></p>
+
+<p><strong><span>代码验证</span></strong><span>：同一个预测结果，换指标读出的故事不一样：一个异常值把 RMSE 拖到 MAE 的两倍多，砍掉后两者相同——惩罚力度的差别就藏在这。</span></p>
+<pre class="md-fences md-end-block" spellcheck="false" lang="python">import numpy as np
+
+y_true = np.array([3.0, 5.0, 2.5, 7.0, 21.0])   # 最后一个是异常值
+y_pred = np.array([2.8, 5.2, 2.4, 6.8,  8.0])
+
+err = y_pred - y_true
+mae  = np.abs(err).mean()
+mse  = (err ** 2).mean()
+rmse = np.sqrt(mse)
+r2   = 1 - (err ** 2).sum() / ((y_true - y_true.mean()) ** 2).sum()
+print(f"含异常值: MAE={mae:.2f}  MSE={mse:.2f}  RMSE={rmse:.2f}  R²={r2:.3f}")
+
+m = y_true &lt; 10                     # 砍掉异常值再看
+err2 = err[m]
+print(f"去掉后:   MAE={np.abs(err2).mean():.2f}  RMSE={np.sqrt((err2**2).mean()):.2f}")
+# 一个大误差把 RMSE 拖到 MAE 的两倍多，去掉后两者相同——MSE/RMSE 重罚大误差，MAE 宽容</pre>
+<p><span>实测输出：含异常值 </span><code>MAE=2.74  MSE=33.83  RMSE=5.82  R²=0.277</code><span>；去掉后 </span><code>MAE=0.18  RMSE=0.18</code><span>。和手算一致。去掉那个点后剩下的误差都是 0.1~0.2，大小差不多，RMSE 就和 MAE 一样了。sklearn 里对应 </span><code>mean_absolute_error</code><span>、</span><code>mean_squared_error</code><span>、</span><code>r2_score</code><span>、</span><code>mean_absolute_percentage_error</code><span>。</span></p>
+<h3 id='d112-resid'><span>残差分析：指标说"多差"，残差说"差在哪"</span></h3>
+<p><span>指标给出的是一个全局数字（"平均差 0.29"），但模型真正的问题藏在<strong><span>每个样本的误差</span></strong>里。<strong><span>残差（Residual）= 真实值 − 预测值</span></strong>：完美模型的残差全部为 0；现实模型的残差分布，就是它的"体检报告"。看下面三张图（图按本节实测数据画，只讲怎么读）：</span></p><p><span>这三张图画的是同一份数据的同一件事，<strong>看图只要会问一句</strong>："错得多的点，是不是都挤在某个位置？"</span></p>
+
+<figure>
+<svg viewBox="0 0 620 232" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="预测值对真实值的对角线图，高价段点落在对角线下方">
+<text x="10" y="16" font-size="12" fill="#888">图一　横轴=真实值，纵轴=预测值。理想情况所有点压在对角线上</text>
+<line x1="60" y1="190" x2="560" y2="190" stroke="#999" stroke-width="1.5" />
+<line x1="60" y1="190" x2="60" y2="34" stroke="#999" stroke-width="1.5" />
+<line x1="60" y1="190" x2="560" y2="34" stroke="#2980b9" stroke-width="2" stroke-dasharray="6 4" />
+<text x="470" y="42" font-size="11" fill="#2980b9">预测=真实</text>
+<circle cx="118" cy="166" r="3.5" fill="#5b7c99" /><circle cx="150" cy="158" r="3.5" fill="#5b7c99" />
+<circle cx="186" cy="150" r="3.5" fill="#5b7c99" /><circle cx="222" cy="143" r="3.5" fill="#5b7c99" />
+<circle cx="258" cy="128" r="3.5" fill="#5b7c99" /><circle cx="292" cy="122" r="3.5" fill="#5b7c99" />
+<circle cx="330" cy="112" r="3.5" fill="#5b7c99" /><circle cx="366" cy="104" r="3.5" fill="#5b7c99" />
+<circle cx="402" cy="96" r="3.5" fill="#5b7c99" /><circle cx="438" cy="88" r="3.5" fill="#5b7c99" />
+<circle cx="470" cy="82" r="3.5" fill="#5b7c99" /><circle cx="500" cy="76" r="3.5" fill="#5b7c99" />
+<circle cx="540" cy="104" r="3.5" fill="#c0392b" /><circle cx="540" cy="120" r="3.5" fill="#c0392b" />
+<circle cx="540" cy="136" r="3.5" fill="#c0392b" /><circle cx="540" cy="152" r="3.5" fill="#c0392b" />
+<text x="500" y="176" font-size="11" fill="#c0392b">真实值封顶那 47 个</text>
+<text x="418" y="120" font-size="11" fill="#8a97a3">点掉到线下方</text>
+<text x="418" y="136" font-size="11" fill="#8a97a3">= 低估高价房</text>
+<text x="60" y="212" font-size="11" fill="#555">低价段点贴着线</text>
+<text x="430" y="212" font-size="11" fill="#555">右缘一条竖带 = 截断效应的指纹</text>
+</svg>
+</figure>
+<p><strong><span>图一：预测值 vs 真实值（对角线图）</span></strong><span>。理想情况所有点落在对角线上。上面这份数据里，真实值高的样本点普遍落在对角线下方——模型在<strong><span>低估高价房</span></strong>；右缘还会出现一条垂直聚集带（大量真实值恰好等于 5.0 的点），那就是<strong><span>截断效应的指纹</span></strong>：数据采集时封顶的样本，在残差图上会留下这种痕迹。真实数据集常见同款问题——加州房价数据集的 5.0 封顶就制造了完全一样的图案。</span></p>
+<figure>
+<svg viewBox="0 0 620 232" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="残差对预测值的漏斗形散点，右边张开">
+<text x="10" y="16" font-size="12" fill="#888">图二　横轴=预测值，纵轴=残差（真实 − 预测）。理想情况点均匀散布在零线两侧</text>
+<line x1="60" y1="120" x2="560" y2="120" stroke="#2980b9" stroke-width="1.5" stroke-dasharray="6 4" />
+<text x="566" y="124" font-size="11" fill="#2980b9">0</text>
+<line x1="60" y1="190" x2="560" y2="190" stroke="#999" stroke-width="1.5" />
+<line x1="60" y1="190" x2="60" y2="34" stroke="#999" stroke-width="1.5" />
+<circle cx="104" cy="112" r="3.5" fill="#5b7c99" /><circle cx="126" cy="128" r="3.5" fill="#5b7c99" />
+<circle cx="150" cy="106" r="3.5" fill="#5b7c99" /><circle cx="174" cy="132" r="3.5" fill="#5b7c99" />
+<circle cx="198" cy="116" r="3.5" fill="#5b7c99" /><circle cx="222" cy="124" r="3.5" fill="#5b7c99" />
+<circle cx="252" cy="98" r="3.5" fill="#5b7c99" /><circle cx="282" cy="140" r="3.5" fill="#5b7c99" />
+<circle cx="312" cy="86" r="3.5" fill="#5b7c99" /><circle cx="342" cy="156" r="3.5" fill="#5b7c99" />
+<circle cx="378" cy="72" r="3.5" fill="#5b7c99" /><circle cx="414" cy="170" r="3.5" fill="#5b7c99" />
+<circle cx="452" cy="58" r="3.5" fill="#5b7c99" /><circle cx="492" cy="182" r="3.5" fill="#5b7c99" />
+<circle cx="530" cy="46" r="3.5" fill="#5b7c99" />
+<text x="96" y="52" font-size="11" fill="#8a97a3">低价段 ±0.26</text>
+<text x="430" y="42" font-size="11" fill="#c0392b">高价段 ±0.45</text>
+<text x="60" y="208" font-size="11" fill="#555">越往右越张开，像个漏斗 —— 这叫异方差</text>
+<text x="60" y="226" font-size="11" fill="#555">含义：模型预测高价房时忽大忽小，该给高价样本加权，或换对大误差不敏感的损失</text>
+</svg>
+</figure>
+<p><strong><span>图二：残差 vs 预测值</span></strong><span>。理想情况点均匀随机地散布在零线两侧。上面的实测数字印证了一个形状——低价段残差 std 只有 0.257，高价段涨到 0.445，散点越往右越发散，呈<strong><span>漏斗形</span></strong>：模型预测高价房时忽大忽小、极不稳定。这叫异方差，说明"误差大小和预测值相关"，该换损失函数或给高价样本加权。</span></p>
+<figure>
+<svg viewBox="0 0 620 232" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="残差分布直方图，近似正态、略左偏">
+<text x="10" y="16" font-size="12" fill="#888">图三　横轴=残差，纵轴=样本个数。理想情况是均值为 0 的对称钟形</text>
+<line x1="60" y1="190" x2="560" y2="190" stroke="#999" stroke-width="1.5" />
+<line x1="60" y1="190" x2="60" y2="34" stroke="#999" stroke-width="1.5" />
+<rect x="96" y="168" width="42" height="22" fill="#c9d8e8" />
+<rect x="140" y="146" width="42" height="44" fill="#c9d8e8" />
+<rect x="184" y="112" width="42" height="78" fill="#c9d8e8" />
+<rect x="228" y="72" width="42" height="118" fill="#a9c4de" />
+<rect x="272" y="52" width="42" height="138" fill="#8bb0d3" />
+<rect x="316" y="76" width="42" height="114" fill="#a9c4de" />
+<rect x="360" y="116" width="42" height="74" fill="#c9d8e8" />
+<rect x="404" y="152" width="42" height="38" fill="#c9d8e8" />
+<rect x="448" y="174" width="42" height="16" fill="#c9d8e8" />
+<line x1="300" y1="40" x2="300" y2="190" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4" />
+<text x="306" y="46" font-size="11" fill="#c0392b">均值 +0.021</text>
+<text x="96" y="212" font-size="11" fill="#555">−1.0</text>
+<text x="292" y="212" font-size="11" fill="#555">0</text>
+<text x="484" y="212" font-size="11" fill="#555">+1.0</text>
+<text x="60" y="228" font-size="11" fill="#555">标准差 0.387、偏度 −0.135：钟形略往左拖一点，来自真实值被截断砍掉了长尾</text>
+</svg>
+</figure>
+<p><strong><span>图三：残差分布直方图</span></strong><span>。理想情况近似正态、均值为 0。上面的偏度是 −0.135（左偏来自截断把长尾砍掉），实战中更常见的是右偏长尾——又是"低估高价样本"的信号。养成习惯报三个数：<strong><span>残差均值、标准差、偏度</span></strong>，一行代码的事，却能把"模型哪里病了"说得明明白白。</span></p>
+<p><span>一句话分工：<strong><span>MAE/MSE/R² 回答"考了多少分"，残差分析回答"哪类题错得多"</span></strong>——前者决定模型能不能上线，后者决定下一步改什么。</span></p>
+<h3 id='d112-choose'><span>怎么选</span></h3>
+<ul><li><strong><span>数据里有异常值，不想让个别点主导结果：MAE</span></strong></li><li><strong><span>大误差代价特别高，要重点盯住：MSE / RMSE</span></strong><span>。MSE 常用作训练时的损失函数（见 3.3），RMSE 用来报告</span></li><li><strong><span>要一个和真实值同单位、最通用的数：RMSE</span></strong></li><li><strong><span>要跨任务比较、一个不带单位的分数：R²</span></strong></li><li><strong><span>业务方习惯听"偏了百分之几"，且真实值不会接近 0：MAPE</span></strong></li></ul>
+<p><span>实际报告时常常同时给 MAE 和 RMSE，两者差得多就说明有少数大误差，值得单独检查那几个样本。</span></p>
+<h3 id='recap-18'><span>本节回顾</span></h3>
+<p><span>回头串一遍：回归没有"对错"，只有"差多少"，所以先立一个基线（一直猜平均值能差多少），再看模型比它好多少。四个指标是同一样东西的四种罚法：MAE 把误差绝对值平均掉，谁都不偏袒；MSE 先平方再平均，误差 2 罚 4、误差 3 罚 9，RMSE 再开平方把单位换回房价本身；R² 是拿模型误差和基线误差比，0 表示和一直猜平均值一样，越接近 1 越好；MAPE 用百分比说话，代价是真实值接近 0 时会炸。指标只告诉你"平均差多少"，残差三张图才告诉你"差在哪"：对角线图看整体偏不偏（高价段掉到线下方=系统性低估），残差-预测图看漏斗（右边张开=异方差），残差直方图看形状（偏度 −0.135 那点左偏来自截断）。选指标先看业务怕什么：怕大额错单就用 RMSE，要对外报一个稳数就用 MAE，要跨数据集比就用 R²。</span></p>
+<p><strong><span>这一节的词在后面还会出现</span></strong><span>：基线这个概念在 1.10 会变成"比随机猜好多少"的检验问题；RMSE 与 MAE 的取舍在 13.3 成本测算里会变成"损失函数选哪个"；残差漏斗（异方差）在 2.11 特征工程里对应"该给样本加权"；截断那 47 个点在 10.4 数据清洗里是典型要处理的脏数据。</span></p>
+<p><strong><span>合上书答两问</span></strong><span>：① 同一份预测，RMSE 远大于 MAE 说明什么？② R² = 0.28 是好是坏，取决于什么？答不出就回看"MSE 与 RMSE"和"先立一个基线"两段。</span></p>
+<hr />

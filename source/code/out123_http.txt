@@ -1,0 +1,18 @@
+【① 200 成功路径】GET https://example.com
+  200 OK｜状态码 200｜正文 577 字节｜Content-Type text/html; charset=utf-8
+
+【② 连不上】GET https://no-such-host-book-probe.invalid
+  连不上：DNS/防火墙/服务挂了（ConnectionError）
+
+【③ 把读超时压到 0.001 秒，看抛的是哪一类】GET https://example.com
+  连不上（ConnectionError）——**读超时抛出来的未必是 Timeout**，连接被对端提前关掉时会变成 ConnectionError，别只接 Timeout
+
+【④ 退避重试到底重试什么】连一个立刻拒连的本地端口，看会不会重试
+  ConnectTimeout｜耗时 7.04s
+  → 7 秒左右 = 3 次退避（0.5+1+2=3.5s）+ 4 次连接尝试。**连接超时在默认重试范围内**：Retry 的 total 同时管连接错误和状态码，status_forcelist 只管后者。
+
+【⑤ 4xx 不重试】GET 一个不存在的路径，看它直接抛 HTTPError
+  业务错误（4xx/5xx）: 404｜**4xx 不在 status_forcelist 里，一次都不重试**
+
+  → 四条分支各对应一种处置：200 继续、4xx/5xx 报业务错、超时要熔断、连不上查网络。
+    只把 502/503/504 放进 status_forcelist 是有意的：4xx 是你请求写错了，重试一百次还是错。

@@ -1,0 +1,6 @@
+months = np.arange(1, 13)
+perm2 = rng.permutation(12)
+rand_train = sorted((perm2[:8] + 1).tolist())
+rand_test = sorted((perm2[8:] + 1).tolist())
+print('随机切分：训练月 =', rand_train, ' 测试月 =', rand_test)
+print('按时间切分：训练月 =', months[:8].tolist(), ' 测试月 =', months[8:].tolist())

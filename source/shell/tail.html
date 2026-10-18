@@ -1,0 +1,208 @@
+<script type='text/javascript'>
+(function () {
+  var KEY = 'presales_guide_reading_v1';
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+
+  function findSection() {
+    var heads = document.querySelectorAll('#write h1, #write h2');
+    var y = window.scrollY + 90, cur = '';
+    for (var i = 0; i < heads.length; i++) {
+      if (heads[i].offsetTop <= y) {
+        cur = heads[i].textContent.trim();
+      } else break;
+    }
+    return cur;
+  }
+
+  var toast = document.createElement('div');
+  toast.id = 'read-toast';
+  document.body.appendChild(toast);
+
+  var fab = document.createElement('div');
+  fab.id = 'read-fab';
+  fab.innerHTML = '<span class="arrow">⬆</span><span id="read-fab-sec"></span>';
+  document.body.appendChild(fab);
+  fab.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  function showToast(sec) {
+    toast.innerHTML = '已恢复到上次阅读：' + sec.replace(/</g, '&lt;') +
+      '<a id="read-toast-top">回到开头</a>';
+    toast.classList.add('show');
+    var link = document.getElementById('read-toast-top');
+    link.addEventListener('click', function () {
+      toast.classList.remove('show');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    setTimeout(function () { toast.classList.remove('show'); }, 6000);
+  }
+
+  function save() {
+    var sec = findSection();
+    var fabSec = document.getElementById('read-fab-sec');
+    if (fabSec) fabSec.textContent = sec ? sec.slice(0, 38) : '';
+    fab.style.display = window.scrollY > 400 ? 'block' : 'none';
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ y: Math.floor(window.scrollY), s: sec }));
+    } catch (e) {}
+  }
+
+  var timer = null;
+  window.addEventListener('scroll', function () {
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; save(); }, 400);
+  });
+
+  window.addEventListener('load', function () {
+    save();
+    if (location.hash) return;
+    if (saved && saved.y > 120) {
+      window.scrollTo(0, saved.y);
+      showToast(saved.s || '第 ' + saved.y + ' 像素处');
+    }
+  });
+})();
+</script>
+
+<script type='text/javascript'>
+(function() {
+  /* 进度条 */
+  var bar = document.createElement('div');
+  bar.id = 'chap-progress';
+  bar.innerHTML = '<span class="chap-name" id="cp-name"></span><div class="chap-bar"><div class="chap-bar-fill" id="cp-fill"></div></div><span class="chap-pct" id="cp-pct">0%</span>';
+  document.body.appendChild(bar);
+  var chapters = [], totalH = 0;
+  function init() {
+    var h1s = document.querySelectorAll('#write h1');
+    chapters = [];
+    for (var i = 0; i < h1s.length; i++) {
+      if (h1s[i].offsetParent === null) continue;
+      chapters.push({ el: h1s[i], name: h1s[i].textContent.trim() });
+    }
+    totalH = document.documentElement.scrollHeight - window.innerHeight;
+    if (totalH < 1) totalH = 1;
+  }
+  function update() {
+    var y = window.scrollY;
+    bar.classList.toggle('show', y > 200);
+    if (!chapters.length) return;
+    var pct = Math.min(100, Math.round(y / totalH * 100));
+    document.getElementById('cp-pct').textContent = pct + '%';
+    document.getElementById('cp-fill').style.width = pct + '%';
+    var cur = chapters[0].name;
+    for (var i = 0; i < chapters.length; i++) {
+      if (chapters[i].el.offsetTop <= y + 60) cur = chapters[i].name;
+    }
+    document.getElementById('cp-name').textContent = cur;
+  }
+  var t = null;
+  window.addEventListener('scroll', function() {
+    if (t) return;
+    t = setTimeout(function() { t = null; update(); }, 100);
+  });
+  window.addEventListener('load', function() { init(); update(); });
+
+  /* 重要度标签（核心必读/进阶可选）——按标题关键词自动标记 */
+  var coreKw = ['什么是大模型','Token','Embedding','LLM 是什么','推理机制',
+    '什么是提示词','八种核心技术','四条法则','RAG 是什么','RAG 解决了',
+    '优化 RAG','什么是微调','LoRA','SFT','什么是 AI 智能体',
+    'Agent 的基本','什么是多模态','集成学习','Bagging','Boosting',
+    '选型速查','类别不平衡','交叉验证','预训练','Epoch',
+    '分类与回归','过拟合','正则化','评估指标',
+    '云计算','算力基础','系统集成','云计算有哪些服务','计费模式'];
+  var advKw = ['KV Cache','架构及选型','幻觉问题','复读机','记忆衰退',
+    '开源模型','选型方法论','系统提示词','Prompt 到 Loop',
+    'Graph RAG','RLHF','DPO','PEFT','微调的数据','验证微调效果',
+    'MCP','多 Agent','多智能体','开发框架',
+    '落地实战','Serverless','推理优化','Benchmark','数据治理',
+    '数据增强','数据清洗','网络基础','身份认证','页面嵌套',
+    '开源 vs 闭源','提示词兜底','模型选型优化','工程化提示词',
+    '分类与回归','过拟合','欠拟合','正则化','评估指标'];
+  var h2s = document.querySelectorAll('#write h2');
+  for (var i = 0; i < h2s.length; i++) {
+    var txt = h2s[i].textContent.trim();
+    var span = h2s[i].querySelector('span') || h2s[i];
+    var bt = span.textContent;
+    var badge = null;
+    for (var j = 0; j < coreKw.length; j++) {
+      if (bt.indexOf(coreKw[j]) >= 0) { badge = 'core'; break; }
+    }
+    if (!badge) {
+      for (var k = 0; k < advKw.length; k++) {
+        if (bt.indexOf(advKw[k]) >= 0) { badge = 'adv'; break; }
+      }
+    }
+    if (badge === 'core') {
+      var b = document.createElement('span');
+      b.className = 'badge-core'; b.textContent = '核心必读';
+      span.appendChild(b);
+    } else if (badge === 'adv') {
+      var b2 = document.createElement('span');
+      b2.className = 'badge-adv'; b2.textContent = '进阶';
+      span.appendChild(b2);
+    }
+  }
+})();
+</script>
+
+<script id="read-enhance">
+(function () {
+  function initFold() {
+    var blocks = document.querySelectorAll('#write pre.md-fences');
+    for (var i = 0; i < blocks.length; i++) {
+      var pre = blocks[i];
+      if (pre.parentNode && pre.parentNode.className === 'code-fold') continue;
+      var lines = pre.textContent.split('\n').length;
+      if (lines <= 40) continue;
+      var box = document.createElement('div');
+      box.className = 'code-fold';
+      pre.parentNode.insertBefore(box, pre);
+      box.appendChild(pre);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'code-fold-btn';
+      btn.textContent = '展开全文（' + lines + ' 行）';
+      btn.dataset.label = btn.textContent;
+      box.appendChild(btn);
+      btn.addEventListener('click', function () {
+        var open = this.parentNode.classList.toggle('code-open');
+        this.textContent = open ? '收起' : this.dataset.label;
+        window.dispatchEvent(new Event('resize'));
+      });
+    }
+  }
+
+  function initZoom() {
+    var overlay = document.createElement('div');
+    overlay.className = 'img-zoom';
+    var inner = document.createElement('div');
+    inner.className = 'img-zoom-inner';
+    overlay.appendChild(inner);
+    document.body.appendChild(overlay);
+    function close() { overlay.classList.remove('show'); inner.innerHTML = ''; }
+    function open(el) {
+      var clone = el.cloneNode(true);
+      clone.removeAttribute('style');
+      inner.innerHTML = '';
+      inner.appendChild(clone);
+      overlay.classList.add('show');
+    }
+    overlay.addEventListener('click', close);
+    inner.addEventListener('click', function (e) { e.stopPropagation(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.tagName) return;
+      if (t.tagName === 'IMG' && t.closest && t.closest('figure')) { e.preventDefault(); open(t); return; }
+      var svg = t.ownerSVGElement || (t.tagName.toLowerCase() === 'svg' ? t : null);
+      if (svg && svg.closest && svg.closest('figure')) { e.preventDefault(); open(svg); }
+    });
+  }
+
+  function init() { initFold(); initZoom(); window.dispatchEvent(new Event('resize')); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
