@@ -44,22 +44,14 @@ def sec_files():
     return [f for _, _, f in out]
 
 
-MISSING = []
-
-
 def embed_images(html):
-    book_dir = os.path.dirname(BOOK)
-
     def rep(m):
         rel = m.group(1).replace("/", os.sep)
-        for base in (ROOT, book_dir):
-            path = os.path.join(base, rel)
-            if os.path.exists(path):
-                b64 = base64.b64encode(open(path, "rb").read()).decode()
-                return 'src="data:image/png;base64,%s"' % b64
-        MISSING.append(m.group(1))
-        print("  !! 缺图:", m.group(1))
-        return m.group(0)
+        path = os.path.join(ROOT, rel)
+        if not os.path.exists(path):
+            sys.exit("缺图，停止生成单文件版: %s" % m.group(1))
+        b64 = base64.b64encode(open(path, "rb").read()).decode()
+        return 'src="data:image/png;base64,%s"' % b64
 
     return re.sub(r'src="(images/[^"]+\.png)"', rep, html)
 
@@ -94,10 +86,14 @@ def main():
 
     parts = ["\n<h1 id='ai-技术与原理宝典'><span>AI 技术与原理宝典</span></h1><hr />"]
     parts.append(md_to_html(open(os.path.join(ROOT, "md", "目录", "目录.md"), encoding="utf-8").read()))
-    # 怎么读这本书 + 第一篇导读（单独放在 目录/导读.md）
     parts.append(md_to_html(open(os.path.join(ROOT, "md", "目录", "导读.md"), encoding="utf-8").read()))
+    parts.append(md_to_html(open(os.path.join(ROOT, "md", "目录", "面试冲刺.md"), encoding="utf-8").read()))
+    parts.append(md_to_html(open(os.path.join(ROOT, "md", "目录", "面试冲刺-速记卡.md"), encoding="utf-8").read()))
+    parts.append(md_to_html(open(os.path.join(ROOT, "md", "目录", "来源与边界.md"), encoding="utf-8").read()))
+    parts.append(md_to_html(open(os.path.join(ROOT, "md", "目录", "第一篇导读.md"), encoding="utf-8").read()))
     for f in sec_files():
         parts.append(md_to_html(open(f, encoding="utf-8").read()))
+    parts.append(md_to_html(open(os.path.join(ROOT, "md", "目录", "阅读工具.md"), encoding="utf-8").read()))
     # 附录：h1+引言在 目录/附录导读.md，9 个题组按 idx-1..9 顺序
     groups = ["机器学习基础", "深度学习", "大模型原理", "提示词与推理模型",
               "RAG", "微调与对齐", "Agent", "多模态", "评估与上线"]
@@ -117,8 +113,6 @@ def main():
     html = head + "\n" + content.strip("\n") + "\n<hr />\n<p>&nbsp;</p></div></div>\n" + tail
     open(OUT, "w", encoding="utf-8", newline="\n").write(html)
     print("产出 %s（%d 字符，图片%s）" % (OUT, len(html), "内嵌" if EMBED else "外链 images/"))
-    if MISSING:
-        print("缺图 %d 张，见上" % len(MISSING))
 
     if WRITE:
         shutil.copyfile(BOOK, BOOK + ".bak-legacy")

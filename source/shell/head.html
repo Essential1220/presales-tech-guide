@@ -2,6 +2,7 @@
 <html>
 <head>
 <meta charset='UTF-8'><meta name='viewport' content='width=device-width initial-scale=1'>
+<link rel='icon' href='data:,'>
 
 <style type='text/css'>html {overflow-x: initial !important;}:root { --bg-color:#ffffff; --text-color:#333333; --select-text-bg-color:#B5D6FC; --select-text-font-color:auto; --monospace:"Lucida Console",Consolas,"Courier",monospace; --title-bar-height:20px; }
 .mac-os-11 { --title-bar-height:28px; }
@@ -842,6 +843,7 @@ body.ui-dark #ui-toc a.ui-h3 { color: #9fb0c0; }
 }
 #ui-tools button:hover { background: #f0f5fb; border-color: #b9cde6; }
 #ui-tools button.ui-hi { background: #1a56b4; color: #fff; border-color: #1a56b4; }
+#ui-sprint { flex: 1.6 !important; color: #1a56b4; font-weight: 600; }
 #ui-fab { position: fixed; right: 16px; bottom: 62px; z-index: 950; }
 #ui-menu {
   display: none; position: fixed; left: 14px; top: 12px; z-index: 960;
@@ -900,7 +902,8 @@ body.ui-dark hr, body.ui-dark #write hr { border-top-color: #2b3745; }
   side.innerHTML = '<div class="ui-head"><div class="ui-title">AI 技术与原理宝典</div>' +
     '<input id="ui-search" type="search" placeholder="搜目录：标题 / 关键词"></div>' +
     '<nav id="ui-toc"></nav>' +
-    '<div id="ui-tools"><button id="ui-fs">字号 中</button>' +
+    '<div id="ui-tools"><button id="ui-sprint" title="面试冲刺（Alt+S）">面试冲刺</button>' +
+    '<button id="ui-fs">字号 中</button>' +
     '<button id="ui-wrap">换行 开</button>' +
     '<button id="ui-top">回顶</button></div>';
   body.appendChild(side);
@@ -1067,6 +1070,21 @@ body.ui-dark hr, body.ui-dark #write hr { border-top-color: #2b3745; }
 
   doc.getElementById('ui-top').addEventListener('click', function () {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  var sprintBtn = doc.getElementById('ui-sprint');
+  function goSprint() {
+    var target = doc.getElementById('d0-sprint');
+    if (!target) return;
+    location.hash = 'd0-sprint';
+    target.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+  sprintBtn.addEventListener('click', goSprint);
+  doc.addEventListener('keydown', function (event) {
+    if (event.altKey && !event.ctrlKey && !event.metaKey && (event.key === 's' || event.key === 'S')) {
+      event.preventDefault();
+      goSprint();
+    }
   });
 
   // 锚点跳转时，标题不被顶部进度条盖住

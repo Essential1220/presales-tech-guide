@@ -3,9 +3,9 @@
 （旧版把 <knowledge> 这种提示词标签当 HTML 吃了，丢了 4000 多字）。
 用法：python export_md.py
 """
-import os, re, html
+import os, re, sys, html
 
-BOOK = r"C:\Users\Administrator\Desktop\售前技术指南.html"
+BOOK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "index.html")
 OUT = "md"
 src = open("sec_md.py", encoding="utf-8").read().replace("main()\n", "", 1)
 g = {}
@@ -67,8 +67,30 @@ def main():
     for i in range(len(hs) - 1):
         if not hs[i][1]:
             continue
-        key = hs[i][1].split(" ")[0]
-        seg = s[hs[i][0]:hs[i + 1][0]]
+        if hs[i][1].startswith("怎么读这本书："):
+            key = "导读"
+        elif hs[i][1].startswith("面试冲刺速记卡"):
+            key = "速记"
+        elif hs[i][1].startswith("面试"):
+            key = "冲刺"
+        elif hs[i][1].startswith("阅读工具与术语速查"):
+            key = "工具"
+        elif hs[i][1].startswith("内容来源与边界"):
+            key = "来源"
+        else:
+            key = hs[i][1].split(" ")[0]
+        end = hs[i + 1][0]
+        appendix = s.find("<h1 id='附录高频题索引'>", hs[i][0], end)
+        if appendix >= 0:
+            end = appendix
+        tail = s.find("<script type='text/javascript'>", hs[i][0], end)
+        if tail >= 0:
+            end = tail
+        if key == "来源":
+            first_chapter = s.find("<h1 id='第一篇人工智能基础篇'>", hs[i][0], end)
+            if first_chapter >= 0:
+                end = first_chapter
+        seg = s[hs[i][0]:end]
         # 把 CM 块就地换成等价 fence（只用于导出，不写回书）
         def swap(mseg):
             out, pos = [], 0
@@ -83,12 +105,30 @@ def main():
             return "".join(out)
         seg2 = swap(seg)
         md = html_to_md_fixed(seg2)
-        d = os.path.join(OUT, key.split(".")[0] if "." not in key else key.split(".")[0])
-        os.makedirs(d, exist_ok=True)
-        fn = os.path.join(d, key + ".md")
+        if key == "来源":
+            fn = os.path.join(OUT, "目录", "来源与边界.md")
+        elif key == "冲刺":
+            fn = os.path.join(OUT, "目录", "面试冲刺.md")
+        elif key == "速记":
+            fn = os.path.join(OUT, "目录", "面试冲刺-速记卡.md")
+        elif key == "工具":
+            fn = os.path.join(OUT, "目录", "阅读工具.md")
+        elif key == "导读":
+            fn = os.path.join(OUT, "目录", "导读.md")
+        else:
+            d = os.path.join(OUT, key.split(".")[0])
+            fn = os.path.join(d, key + ".md")
+        os.makedirs(os.path.dirname(fn), exist_ok=True)
         open(fn, "w", encoding="utf-8").write(md)
         total_md += len(md); total_html += len(seg)
         rows.append((key, len(seg), len(md), seg.count("<svg"), blocks_count(seg)))
+    first_start = s.find("<h1 id='第一篇人工智能基础篇'>")
+    first_end = s.find("<h2 id='11-人工智能的发展历程'>", first_start)
+    if first_start < 0 or first_end < 0:
+        sys.exit("未找到第一篇导读边界")
+    first_path = os.path.join(OUT, "目录", "第一篇导读.md")
+    os.makedirs(os.path.dirname(first_path), exist_ok=True)
+    open(first_path, "w", encoding="utf-8").write(html_to_md_fixed(s[first_start:first_end]))
     print("导出 %d 节到 %s/（按篇分目录）" % (len(rows), OUT))
     print("HTML 合计 %d 字 → md 合计 %d 字（省 %d%%）" % (
         total_html, total_md, 100 - round(100 * total_md / total_html)))

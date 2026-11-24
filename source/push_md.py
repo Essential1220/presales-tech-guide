@@ -1,10 +1,10 @@
 """把改好的 md 推回书里：md → 该节 HTML → 在 h2..h2 区间内整节替换。
 用法：python push_md.py 2.6 [2.13 ...]
-默认 dry-run 只报字数变化；加 --write 才写文件（自动备份 .bak-push）。
+默认 dry-run 只报字数变化；加 --write 才写文件。版本回退使用 Git，不额外生成整书备份。
 """
-import os, re, sys, shutil, html
+import os, re, sys, html
 
-BOOK = r"C:\Users\Administrator\Desktop\售前技术指南.html"
+BOOK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "index.html")
 src = open("sec_md.py", encoding="utf-8").read().replace("main()\n", "", 1)
 g = {}
 exec(src, g)
@@ -18,6 +18,16 @@ if not keys:
 def find_md(key):
     if key == "导读":
         return os.path.join("md", "目录", "导读.md")
+    if key == "冲刺":
+        return os.path.join("md", "目录", "面试冲刺.md")
+    if key == "速记":
+        return os.path.join("md", "目录", "面试冲刺-速记卡.md")
+    if key == "工具":
+        return os.path.join("md", "目录", "阅读工具.md")
+    if key == "第一篇":
+        return os.path.join("md", "目录", "第一篇导读.md")
+    if key == "来源":
+        return os.path.join("md", "目录", "来源与边界.md")
     for cand in (os.path.join("md", key.split(".")[0], key + ".md"), os.path.join("md", key + ".md")):
         if os.path.exists(cand):
             return cand
@@ -68,6 +78,17 @@ def preserve_embedded_assets(old, new):
 
 s = open(BOOK, encoding="utf-8").read()
 for key in keys:
+    if key == "第一篇":
+        a = s.find("<h1 id='第一篇人工智能基础篇'>")
+        b = s.find("<h2 id='11-人工智能的发展历程'>", a)
+        if a < 0 or b < 0:
+            sys.exit("未找到第一篇导读边界")
+        old = s[a:b]
+        new = g["md_to_html"](open(find_md(key), encoding="utf-8").read())
+        if WRITE:
+            s = s[:a] + new + s[b:]
+        print("第一篇导读：%d 字 → %d 字" % (len(old), len(new)))
+        continue
     if key == "附录":
         a = s.find("<h1 id='附录高频题索引'>")
         b = s.find("<p>&nbsp;</p>", a)
@@ -93,7 +114,11 @@ for key in keys:
           for m in re.finditer(r"<h2 id='([^']*)'>(.*?)</h2>", s, re.S)] + [(len(s), None)]
     hit = [i for i, (p, t) in enumerate(hs) if t and
            (t == key or t.startswith(key + " ") or
-            (key == "导读" and t.startswith("怎么读这本书：")))]
+            (key == "导读" and t.startswith("怎么读这本书：")) or
+            (key == "冲刺" and t.startswith("面试冲刺：")) or
+            (key == "速记" and t.startswith("面试冲刺速记卡")) or
+            (key == "工具" and t.startswith("阅读工具与术语速查")) or
+            (key == "来源" and t.startswith("内容来源与边界")))]
     if key == "导读" and hit:
         hit = hit[:1]
     if len(hit) != 1:
@@ -101,15 +126,20 @@ for key in keys:
     i = hit[0]
     a, b = hs[i][0], hs[i + 1][0]
     if key == "导读":
-        next_chapter = s.find("<h2 id='11-人工智能的发展历程'>", a)
-        if next_chapter < 0:
-            sys.exit("未找到 1.1 边界，停止推送导读")
-        b = next_chapter
-    if key == "19.7":
+        next_section = s.find("<h2 id='d0-sprint'>", a)
+        if next_section < 0:
+            sys.exit("未找到面试路线标题，停止推送导读")
+        b = next_section
+    if key == "工具":
         appendix = s.find("<h1 id='附录高频题索引'>", a, b)
         if appendix < 0:
-            sys.exit("19.7 后未找到附录边界，停止推送")
+            sys.exit("未找到附录边界，停止推送阅读工具")
         b = appendix
+    if key == "来源":
+        first_chapter = s.find("<h1 id='第一篇人工智能基础篇'>", a, b)
+        if first_chapter < 0:
+            sys.exit("未找到第一篇边界，停止推送来源说明")
+        b = first_chapter
     old = s[a:b]
     md = open(find_md(key), encoding="utf-8").read()
     new = g["md_to_html"](md)
@@ -133,8 +163,7 @@ for key in keys:
         s = s[:a] + new + s[b:]
 
 if WRITE:
-    shutil.copyfile(BOOK, BOOK + ".bak-push")
     open(BOOK, "w", encoding="utf-8").write(s)
-    print("已写入，备份 .bak-push")
+    print("已写入；版本回退使用 Git")
 else:
     print("（dry-run，加 --write 才落盘）")

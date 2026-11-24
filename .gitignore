@@ -4,3 +4,5 @@ _scratch/
 sandbox/
 *.pyc
 售前技术指南.build.html
+backups/
+index.html.bak-push

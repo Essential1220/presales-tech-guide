@@ -135,7 +135,10 @@ def inline_m2h(t):
 
     t = re.sub(r"`([^`]+)`", hold, t)
     t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t, flags=re.S)
-    t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', t)
+    def link(match):
+        href = esc(match.group(2).strip().strip("<>"))
+        return '<a href="%s">%s</a>' % (href, match.group(1))
+    t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, t)
     t = re.sub(r"\x00(\d+)\x00", lambda m: "<code>" + esc(stash[int(m.group(1))]) + "</code>", t)
     return t
 
@@ -217,6 +220,15 @@ def md_to_html(md):
             trs = "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % inline_m2h(un(c)) for c in r) for r in rows)
             out.append("<figure><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></figure>" % (th, trs))
             i = j; continue
+        if ln.lstrip().startswith(">"):
+            quoted = []
+            while i < len(lines) and lines[i].lstrip().startswith(">"):
+                quoted.append(re.sub(r"^\s*>\s?", "", lines[i]))
+                i += 1
+            inner = inline_m2h(" ".join(line for line in quoted if line.strip()).strip())
+            if inner:
+                out.append("<blockquote><p>%s</p></blockquote>" % inner)
+            continue
         m = re.match(r"(#{2,6}) (.*?)(?:\s*\{#([^}]+)\})?$", ln)
         if m:
             lvl = len(m.group(1)); txt = m.group(2)

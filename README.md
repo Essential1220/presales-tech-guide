@@ -1,41 +1,69 @@
 # AI 技术与原理宝典
 
-面向零基础售前 / 解决方案架构师的 AI 技术书，19 篇 + 附录，约 111 万字。
-在线阅读（GitHub Pages）：https://essential1220.github.io/presales-tech-guide/
+面向零基础售前 / 解决方案架构师的 AI 技术工作手册。19 篇 + 附录，覆盖技术原理、方案选型、行业落地与售前实战。
+
+在线阅读：[GitHub Pages](https://essential1220.github.io/presales-tech-guide/)
+
+## 内容怎么分层
+
+| 类型 | 包含什么 | 使用方式 |
+| --- | --- | --- |
+| **原创扩写** | 重新组织的讲解、代码、实测、图表、选型框架与实战案例 | 作为方法论使用，引用时注明出处 |
+| **参考改写** | 参考飞书、谦行等资料的问题结构或观点，用原创表达重写 | 看结论与适用条件，不当作上游原文 |
+| **时效快照** | 模型、价格、版本、榜单、产品能力 | 连同核验日期一起读，落地前复核 |
+
+公开仓库**不转载飞书和谦行原文**。来源清单、使用边界和 19 篇定位见书内「内容来源与边界」。
+
+## 先读哪里
+
+- **工作优先**：十五 方案架构 → 十六 行业方案 → 十八 六层框架 → 十九 售前实战 → 17.8 FDE。
+- **技术补地基**：一 机器学习 → 二 模型 → 三 深度学习 → 四 大模型 → 五 提示词 → 六 RAG → 七 微调 → 八 Agent → 九 多模态 → 十 评估 → 十三 算力成本 → 十四 系统集成。
+- 云计算和计算机网络当字典，遇到具体概念再查。
+
+## 2026-11-24 更新
+
+- 保留原有 19 篇、章节编号和锚点，已有链接继续有效。
+- 重写与飞书重合度最高的云计算、网络、系统集成、Agent、评估和六层框架等章节。
+- 新增「面试路线：两周冲刺与一个月稳妥」，侧栏「面试冲刺」按钮和 `Alt+S` 可直达；速记卡单独成页。
+- 正文删除全部代码块，只保留公式、手算数字、选型表和图示；可选脚本放 `source/code/`。
+- 环境、排错、量级和术语从开场导读移到文末「阅读工具与术语速查」。
+- 新增「内容来源与边界」和 19.8「售前能力地图与面试考察维度」。
+- 构建与校验脚本改为默认对照仓库内 `index.html`，不再依赖本机桌面文件。
 
 ## 仓库结构
 
 ```
 index.html          成书（GitHub Pages 入口）
-images/             16 张图的源文件（书里以 images/ 相对路径引用）
+images/             16 张图的源文件
 source/
-  md/               正文正本：179 节 + 目录 + 导读 + 附录 9 组
-  shell/            书壳模板：head.html（样式 + 侧栏脚本）、tail.html（阅读进度/徽标/增强脚本）
+  md/               正文正本：171 节 + 目录 + 导读 + 面试路线 + 速记卡 + 来源边界 + 阅读工具 + 附录 9 组
+  shell/            书壳模板
   code/             书中代码块对应的可运行脚本
-  images/           与根目录相同的图（供 source 内构建使用）
-  build_html.py 等  构建与校验脚本
-  BUILD.md          构建说明（md → build → 书面）
-  *.md              整改计划、审查意见、进度记录
-backups/
-  desktop/          历史书面备份（.bak-*）
-  build/            旧 build 产物备份
-  md/               md 批量修改前的备份
+  images/           构建用图片副本
+  build_html.py     构建入口
+  verify_build.py   成书结构与目录校验
+  validate_book.py  内容完整性、锚点与禁语校验
+  check_svg.py      SVG 与图注校验
+  check_md2.py      Markdown 与成书保真校验
+  BUILD.md          构建说明
 ```
 
 ## 本地重建
 
 ```bash
 cd source
-python build_html.py            # 产出 售前技术指南.build.html，图片走 images/ 外链
-python build_html.py --embed    # 单文件版（图片内嵌，约 20MB）
-python verify_build.py && python validate_book.py && python check_svg.py
-
-# 发布：把 source/售前技术指南.build.html 覆盖到仓库根目录的 index.html
+python build_html.py && \
+python validate_book.py 售前技术指南.build.html && \
+python check_svg.py && \
+cp 售前技术指南.build.html ../index.html && \
+python verify_build.py && \
+python check_md2.py
 ```
 
-`build_html.py --write` 默认写回本机桌面书路径；在仓库里重建时请先改脚本顶部的 `BOOK`，或只用默认产出、手动覆盖 `index.html`。
+把生成的 `售前技术指南.build.html` 复制到仓库根目录 `index.html`，即可更新 GitHub Pages。
 
 ## 说明
 
-- 书里的数字均来自自跑实测；模型/价格/榜单类数据标注了核验时间，过期请以厂商官网为准。
-- `backups/` 仅作历史留存，不参与在线阅读。
+- 正文以公式、手算数字、选型表和图示为主，不内嵌代码；可选脚本保留在 `source/code/`。
+- 模型、价格、榜单类信息带核验时点，过期以厂商官网为准。
+- 本机 `backups/` 仅作历史留存，已从公开仓库停止跟踪，不参与构建和在线阅读。

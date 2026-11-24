@@ -7,7 +7,7 @@
 import os, re, sys, html
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-BOOK = r"C:\Users\Administrator\Desktop\售前技术指南.html"
+BOOK = os.path.join(os.path.dirname(ROOT), "index.html")
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "售前技术指南.build.html")
 
 new = open(OUT, encoding="utf-8").read()
@@ -27,19 +27,24 @@ def spans(s):
     return [(hs[i][1], s[hs[i][0]:(hs[i + 1][0] if i + 1 < len(hs) else len(s))]) for i in range(len(hs))]
 
 
-# 1 结构（181 = 阅读指南 1 + 目录 1 + 编号节 170 + 附录 9 组）
+# 1 结构（186 = 目录/导读/面试路线/速记卡/来源边界/阅读工具 6 + 编号节 171 + 附录 9 组）
 n1, n2 = len(re.findall(r"<h1[ >]", new)), len(re.findall(r"<h2[ >]", new))
 print("h1=%d h2=%d" % (n1, n2))
 if n1 != 21: probs.append("h1 数 %d ≠ 21" % n1)
-if n2 != 181: probs.append("h2 数 %d ≠ 181" % n2)
+if n2 != 186: probs.append("h2 数 %d ≠ 186" % n2)
 
-# 2 TOC 锚点双向核对（只报不改）
+# 2 TOC 锚点双向核对：所有 href 必须存在，编号 h2 必须都有目录入口。
 ids = set(re.findall(r"id='([^']+)'", new))
 bad_href = [h for h in re.findall(r"href='#([^']+)'", new) if h not in ids]
 print("TOC href 失配:", len(bad_href))
-if bad_href[:5]: print("   例:", bad_href[:5])
-no_toc = [i for i in ids if not re.search(r"href='#%s'" % re.escape(i), new) and re.match(r"\d", i)]
-print("无 TOC 指向的节级 id:", len(no_toc))
+if bad_href:
+    probs.append("TOC href 失配 %d 个: %s" % (len(bad_href), bad_href[:5]))
+h2s = re.findall(r"<h2 id='([^']+)'>(.*?)</h2>", new, re.S)
+required_h2 = [hid for hid, raw in h2s if hid != "目录" and not hid.startswith("idx-")]
+no_toc = [hid for hid in required_h2 if not re.search(r"href='#%s'" % re.escape(hid), new)]
+print("无 TOC 指向的正文/前置 h2:", len(no_toc))
+if no_toc:
+    probs.append("正文或前置 h2 无 TOC 入口 %d 个: %s" % (len(no_toc), no_toc[:5]))
 
 # 3 节级可见文本对账（ALLOW = md 已修正旧书面导出瑕疵的节，差异属有意改进）
 ALLOW = {"11.4 云服务器产品篇": "旧书面残留反引号与双连字符，md 已修正"}
@@ -74,9 +79,17 @@ if new.count("ui-v3-js") != 1: probs.append("ui-v3 脚本数 %d ≠ 1" % new.cou
 if new.count("presales_guide_reading") < 1: probs.append("阅读进度脚本丢失")
 img_ext = len(re.findall(r'src="images/', new))
 img_embed = len(re.findall(r'src="data:image/', new))
-print("外链图 %d / 内嵌图 %d" % (img_ext, img_embed))
-if img_ext + img_embed != 16:
-    probs.append("图片数 %d ≠ 16" % (img_ext + img_embed))
+expected_images = 0
+for root, dirs, files in os.walk(os.path.join(ROOT, "md")):
+    for name in files:
+        if not name.endswith(".md"):
+            continue
+        text = open(os.path.join(root, name), encoding="utf-8").read()
+        expected_images += len(re.findall(r'src=["\']images/', text))
+        expected_images += len(re.findall(r'!\[[^\]]*\]\(images/', text))
+print("外链图 %d / 内嵌图 %d / 正本期望 %d" % (img_ext, img_embed, expected_images))
+if img_ext + img_embed != expected_images:
+    probs.append("图片数 %d ≠ 正本期望 %d" % (img_ext + img_embed, expected_images))
 if img_ext and img_embed:
     probs.append("图片半外链半内嵌（%d/%d）" % (img_ext, img_embed))
 

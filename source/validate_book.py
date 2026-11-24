@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """全书校验：标签嵌套、锚点 id 唯一性、目录与标题一致性、禁语、代码块语言标记。"""
-import io, re, collections, sys
+import io, os, re, collections, sys
 
-P = sys.argv[1] if len(sys.argv) > 1 else r'C:/Users/Administrator/Desktop/售前技术指南.html'
+P = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'index.html')
 s = io.open(P, encoding='utf-8').read()
 try:
     base = io.open(P + '.bak-20261015', encoding='utf-8').read()
 except OSError:
-    base = s
+    base = ""
 issues = []
 
 # 1) 标题嵌套（栈校验）
@@ -19,7 +19,7 @@ stack = []
 # 书尾自带一段阅读进度/回顶脚本，里面有 `</g` 这样的 JS 正则和字符串里的 HTML 片段，
 # 会被标签扫描误认成闭合标签。<pre> 里的内容已转义，不用排除。
 scan = re.sub(r"<script.*?</script>", " ", s, flags=re.S)
-for m in re.finditer(r'<(/?)%s([^>]*)>' % TAG, scan):
+for m in re.finditer(r'<(/?)%s(?=[\s/>])([^>]*)>' % TAG, scan):
     closing, tag, attrs = m.group(1) == '/', m.group(2), m.group(3)
     if closing:
         if not stack or stack[-1] != tag:
@@ -38,7 +38,7 @@ if stack:
     # 与备份对照：原书导出本身就有未闭合的 li，只有新增才算问题
     bstack = []
     bscan = re.sub(r"<script.*?</script>", " ", base, flags=re.S)
-    for m in re.finditer(r'<(/?)%s[^>]*>' % TAG, bscan):
+    for m in re.finditer(r'<(/?)%s(?=[\s/>])[^>]*>' % TAG, bscan):
         c2, t2 = m.group(1) == '/', m.group(2)
         if c2:
             if bstack and bstack[-1] == t2:
