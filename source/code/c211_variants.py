@@ -88,14 +88,16 @@ from sklearn.linear_model import LinearRegression
 from sklearn.preprocessing import OneHotEncoder
 lab = city.reshape(-1, 1).astype(float)
 m1 = LinearRegression().fit(lab, y4)
-oh = OneHotEncoder(sparse_output=False, drop=None).fit_transform(city.reshape(-1, 1))
+oh_encoder = OneHotEncoder(sparse_output=False, drop=None)
+oh = oh_encoder.fit_transform(city.reshape(-1, 1))
+category_oh = oh_encoder.transform(np.array([[0.0], [1.0], [2.0]]))
 m2 = LinearRegression().fit(oh, y4)
 print(f"  各城市真实均值 = {np.round(base, 2)}（0 低、1 高、2 中，不是单调）")
 print(f"  标签编码 0/1/2 → 模型学到的就是单调递增：预测 {np.round(m1.predict(np.array([[0.], [1.], [2.]])), 2)}")
-print(f"  独热三列       → 预测 {np.round(m2.predict(oh[:3]), 2)}（第一行示例），R²={m1.score(lab, y4):.3f} vs {m2.score(oh, y4):.3f}")
-print(f"  真实城市均值 {base} —— 独热还原了它，标签编码把城市 2 压成「比 1 更大」")
+print(f"  独热三列 → 预测 {np.round(m2.predict(category_oh), 2)}，R²={m1.score(lab, y4):.3f} vs {m2.score(oh, y4):.3f}")
+print(f"  真实城市均值 {base} —— 独热近似还原了它，标签编码把城市 2 压成「比 1 更大」")
 
-print("\n== 用树模型则不受影响（验证表里那句「树模型可以用标签编码」）==")
+print("\n== 本例树模型可分开三类，不等于任意编号免疫 ==")
 from sklearn.tree import DecisionTreeRegressor
 t = DecisionTreeRegressor(max_depth=3, random_state=0).fit(lab, y4)
 print(f"  决策树用标签编码：R²={t.score(lab, y4):.3f}（独热线性 {m2.score(oh, y4):.3f}）")
@@ -112,23 +114,23 @@ xtr = rs2.normal(0, 1, (ntr, 2))
 yte = (xtr[:, 0] * 2 + rs2.normal(0, 1, ntr) > 0).astype(int)
 xte = rs2.normal(2.0, 1, (nte, 2))           # 测试集整体漂移 +2
 yte2 = (xte[:, 0] * 2 + rs2.normal(0, 1, nte) > 0).astype(int)
-X = np.vstack([xtr, xte])
-Y = np.concatenate([yte, yte2])
+X_leak = np.vstack([xtr, xte])
+Y_leak = np.concatenate([yte, yte2])
 idx = np.arange(ntr + nte)
 itr, ite = idx[:ntr], idx[ntr:]
 
 # 错误：在全数据上 fit scaler + 特征筛选
-sc_all = StandardScaler().fit(X)
-Xa = sc_all.transform(X)
-m_leak = LinearRegression().fit(Xa[itr], Y[itr].astype(float))
+sc_all = StandardScaler().fit(X_leak)
+Xa = sc_all.transform(X_leak)
+m_leak = LinearRegression().fit(Xa[itr], Y_leak[itr].astype(float))
 # 正确：只在训练集上 fit
-sc_tr = StandardScaler().fit(X[itr])
-Xb = sc_tr.transform(X)
-m_ok = LinearRegression().fit(Xb[itr], Y[itr].astype(float))
+sc_tr = StandardScaler().fit(X_leak[itr])
+Xb = sc_tr.transform(X_leak)
+m_ok = LinearRegression().fit(Xb[itr], Y_leak[itr].astype(float))
 print(f"  全局 μ={np.round(sc_all.mean_, 4)}  只用训练集 μ={np.round(sc_tr.mean_, 4)}  差 {np.abs(sc_all.mean_ - sc_tr.mean_).max():.4f}")
-print(f"  测试集准确率：全局 fit（泄漏）{(m_leak.predict(Xb[ite]) > .5).mean():.4f}"
-      f" vs 只在训练集 fit {(m_ok.predict(Xb[ite]) > .5).mean():.4f}")
-print(f"  两种做法在测试集上的准确率：泄漏 {(m_leak.predict(Xa[ite]) > .5).mean():.4f} vs 干净 {(m_ok.predict(Xb[ite]) > .5).mean():.4f}")
+print(f"  同一批测试样本、各自拟合的 scaler：全局 fit 准确率={(m_leak.predict(Xa[ite]) > .5).mean():.4f}"
+      f" vs 训练侧 fit 准确率={(m_ok.predict(Xb[ite]) > .5).mean():.4f}")
+print("  线性回归加截距时，正仿射缩放不改变预测；本例同分不能证明全局 fit 无害。")
 
 print("\n== 特征筛选泄漏（2003 维只有 3 维有用）==")
 from sklearn.feature_selection import SelectKBest, f_classif

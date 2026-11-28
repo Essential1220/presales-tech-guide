@@ -1,0 +1,5 @@
+{
+  "name": "大模型与 Agent · Python 练习",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.11-bookworm",
+  "postCreateCommand": "python -m pip install -r requirements-examples.txt"
+}

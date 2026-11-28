@@ -46,7 +46,7 @@ def eval_cfg(cfg):
 
 t0 = time.perf_counter()
 print(f"全网格 {len(grid)} 个配置｜本次预算 {BUDGET} 次评估")
-print("\n── ① 组合爆炸：维度加一维，评估次数翻 4 倍 ──")
+print("\n── ① 组合爆炸示意：每个超参取 5 个值，增加一维乘 5 倍（另例，非上面的 4 值网格）──")
 for d in range(1, 7):
     print(f"  {d} 个超参 × 每个 5 个取值 = 5^{d} = {5 ** d} 次评估")
 
@@ -77,9 +77,9 @@ print(f"  随机 20 轮：最好值 均值 {rb.mean():.4f}｜中位 {np.median(r
       f"最低 {rb.min():.4f}｜最高 {rb.max():.4f}")
 print(f"  随机赢过网格的轮数：{(rb > gb).sum()}/20")
 
-print("\n── ⑤ 花全预算把 256 个跑完，真实最优是多少 ──")
+print("\n── ⑤ 花全预算把 256 个跑完，看网格内最优是多少 ──")
 allsc = [eval_cfg(c) for c in grid]
 best = grid[int(np.argmax(allsc))]
-print(f"  256 个全评完：最好 {max(allsc):.4f}，配置 = {best}")
+print(f"  256 个全评完：网格内最好 {max(allsc):.4f}，配置 = {best}")
 print(f"  全部配置的分差范围：{min(allsc):.4f} ~ {max(allsc):.4f}")
 print(f"  本次实际评估过的不同配置数：{len(cache)}｜耗时 {time.perf_counter() - t0:.1f}s")

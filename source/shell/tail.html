@@ -71,7 +71,7 @@
   bar.id = 'chap-progress';
   bar.innerHTML = '<span class="chap-name" id="cp-name"></span><div class="chap-bar"><div class="chap-bar-fill" id="cp-fill"></div></div><span class="chap-pct" id="cp-pct">0%</span>';
   document.body.appendChild(bar);
-  var chapters = [], totalH = 0;
+  var chapters = [];
   function init() {
     var h1s = document.querySelectorAll('#write h1');
     chapters = [];
@@ -79,11 +79,10 @@
       if (h1s[i].offsetParent === null) continue;
       chapters.push({ el: h1s[i], name: h1s[i].textContent.trim() });
     }
-    totalH = document.documentElement.scrollHeight - window.innerHeight;
-    if (totalH < 1) totalH = 1;
   }
   function update() {
     var y = window.scrollY;
+    var totalH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     bar.classList.toggle('show', y > 200);
     if (!chapters.length) return;
     var pct = Math.min(100, Math.round(y / totalH * 100));
@@ -101,6 +100,7 @@
     t = setTimeout(function() { t = null; update(); }, 100);
   });
   window.addEventListener('load', function() { init(); update(); });
+  window.addEventListener('resize', function() { init(); update(); });
 
   /* 重要度标签（核心必读/进阶可选）——按标题关键词自动标记 */
   var coreKw = ['什么是大模型','Token','Embedding','LLM 是什么','推理机制',
@@ -199,7 +199,44 @@
     });
   }
 
-  function init() { initFold(); initZoom(); window.dispatchEvent(new Event('resize')); }
+  function initCodeLinks() {
+    var repo = 'Essential1220/presales-tech-guide';
+    var draft = /\/source\/[^/]*$/.test(location.pathname);
+    document.querySelectorAll('#write a[href^="source/code/"], #write a[href^="./source/code/"]').forEach(function (local) {
+      var path = local.getAttribute('href').replace(/^\.\//, '');
+      if (!/^source\/code\/(?:[\w.-]+\/)*[\w.-]+\.py$/.test(path) || path.split('/').includes('..')) return;
+      if (draft) local.setAttribute('href', path.slice('source/'.length));
+      local.title = '本地查看：' + path;
+
+      var options = document.createElement('details');
+      var summary = document.createElement('summary');
+      summary.textContent = '源码与运行说明：' + local.textContent.trim();
+      options.appendChild(summary);
+      var file = document.createElement('code');
+      file.textContent = path;
+      var links = document.createElement('p');
+      function addLink(label, href) {
+        var a = document.createElement('a');
+        a.textContent = label;
+        a.href = href;
+        links.appendChild(a);
+      }
+      addLink('本地查看', local.href);
+      links.append(' · ');
+      addLink('GitHub 源码', 'https://github.com/' + repo + '/blob/main/' + path);
+      links.append(' · ');
+      addLink('Codespaces 仓库入口', 'https://github.com/codespaces/new/' + repo);
+      options.append('仓库根目录下的文件：', file, links,
+        '在仓库根目录打开终端，将教材命令中的 Windows 解释器路径替换为 python，保留脚本路径和本节参数。基础环境包含 NumPy 和 scikit-learn；PyTorch 或训练专用依赖需另装。',
+        'Codespaces 链接只打开配置页，不会启动环境或运行脚本。计算和存储可能计费。',
+        'GitHub 和新建的 Codespace 不含本地未推送的改动；文件缺失或版本不同时，请查看本地文件。');
+      var paragraph = local.closest('p');
+      if (paragraph) paragraph.after(options);
+      else local.after(options);
+    });
+  }
+
+  function init() { initCodeLinks(); initFold(); initZoom(); window.dispatchEvent(new Event('resize')); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

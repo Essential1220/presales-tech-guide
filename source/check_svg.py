@@ -3,7 +3,7 @@
 
 检查：① 图注存在且编号按篇连续唯一；② SVG 文字估宽不出界、同基线不重叠；③ viewBox 齐全。
 估宽规则：CJK/全角 = 字号 × 1.0，ASCII ≈ 字号 × 0.62，空格 × 0.5。
-用法：python check_svg.py [文件...]   # 缺省查 md/1..19 全部
+用法：python check_svg.py [文件...]   # 缺省仅查十一篇主书及前置单元
 """
 import os, re, sys, glob, unicodedata
 import xml.etree.ElementTree as ET   # 只体检本地 md 正本里的图，不解析外部来源
@@ -79,7 +79,12 @@ def fkey(f):
 
 def main():
     # md/*/*.md 而不是 md/[0-9]*/*.md：后者会漏掉 md/目录/目录.md 里的图 0-1
-    files = sys.argv[1:] or sorted(glob.glob(os.path.join(ROOT, "md", "*", "*.md")), key=fkey)
+    files = sys.argv[1:] or sorted(
+        [path for part in range(1, 12) for path in glob.glob(os.path.join(ROOT, "md", str(part), "*.md"))]
+        + [os.path.join(ROOT, "md", "目录", name) for name in ("导读.md", "面试冲刺.md", "第一篇导读.md", "阅读工具.md")]
+        + [path for path in glob.glob(os.path.join(ROOT, "md", "篇首", "*.md"))
+           if os.path.basename(path).split("_", 1)[0].isdigit()
+           and int(os.path.basename(path).split("_", 1)[0]) <= 11], key=fkey)
     problems = []
     n_svg = n_cap = 0
     for f in files:

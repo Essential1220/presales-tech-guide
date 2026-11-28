@@ -62,4 +62,8 @@ with np.errstate(divide='ignore', invalid='ignore'):
     p0 = np.exp(logits / 0.0)
     print('   T=0 → exp(logits/0) =', np.round(p0, 2).tolist(), '（全 inf），归一化后', (p0 / p0.sum()).tolist())
     pmini = np.exp(logits / 1e-4); pmini /= pmini.sum()
-    print('   T=1e-4（不报错的极限）:', np.round(pmini, 4).tolist(), '→ 质量几乎全在第一名 = "近似贪心"')
+    print('   T=1e-4 故意未稳定化:', np.round(pmini, 4).tolist(), '（无效分布，不是近似贪心）')
+u = logits / 1e-4
+pstable = np.exp(u - u.max()); pstable /= pstable.sum()
+print('   T=1e-4 稳定 softmax:', pstable.tolist(), '有限且归一:',
+      bool(np.isfinite(pstable).all() and np.isclose(pstable.sum(), 1)))

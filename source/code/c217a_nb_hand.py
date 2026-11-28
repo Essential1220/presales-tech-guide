@@ -98,7 +98,8 @@ def score_all(ps, ph, prior, rows):
     for y, x in rows:
         ls = math.log(prior) + sum(math.log(p if v else 1 - p) for p, v in zip(ps, x))
         lh = math.log(1 - prior) + sum(math.log(p if v else 1 - p) for p, v in zip(ph, x))
-        out.append((math.exp(ls) / (math.exp(ls) + math.exp(lh)), y))
+        mx = max(ls, lh)
+        out.append((math.exp(ls - mx) / (math.exp(ls - mx) + math.exp(lh - mx)), y))
     return out
 
 
@@ -122,8 +123,8 @@ for tag, cooc in (('特征全独立（假设成立）', False), ('词 0 与词 6
     scored = score_all(ps, ph, prior, data[2000:])
     mae, detail = calibration(scored)
     acc = sum(1 for p, y in scored if (p > 0.5) == y) / len(scored)
-    worst = max(d[3] - d[4] for d in detail)
-    print(f'   {tag:<22}{mae:>12.3f}{abs(worst):>12.3f}{acc:>9.3f}')
+    worst = max(abs(d[3] - d[4]) for d in detail)
+    print(f'   {tag:<22}{mae:>12.3f}{worst:>12.3f}{acc:>9.3f}')
     if cooc:
         print('     分箱明细（预测均值 vs 实际比例）：')
         for lo, hi, n_, pm, am in detail:

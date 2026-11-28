@@ -36,4 +36,4 @@ for mult in (1e-4, 1e-2, 0.25, 1.0, 4.0, 100.0, 1e4):
     D = C / 6 / N
     L = loss(N, D)
     tag = ' ← 最优' if abs(mult - 1) < 1e-9 else ''
-    print(f"  N = 最优的 {mult:>8.2f} 倍｜D = {D:>9.2e}｜L = {L:.4f}（比最优差 {L - loss(Nb, Db):+.4f}）{tag}")
+    print(f"  N = 最优的 {mult:>8.4g} 倍｜D = {D:>9.2e}｜L = {L:.4f}（比最优差 {L - loss(Nb, Db):+.4f}）{tag}")

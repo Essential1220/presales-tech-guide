@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-"""2.9 核实：正文代码真实输出、与 sklearn 对账、阈值扫描全表、
-class weight 是否真能把召回拉起来、SMOTE/过采样与欠采样的效果对照。"""
+"""2.9 指标对账、合成分数阈值扫描与训练集拟合演示；不含 SMOTE。"""
 import numpy as np
 
 rng = np.random.default_rng(7)
@@ -25,6 +24,7 @@ def prf(y, p):
     return acc, prec, rec, f1
 
 
+print('无判正时精确率显示 0，采用 zero_division=0 约定；数学上该精确率未定义。')
 print("== ① 正文第一段真实输出 ==")
 pred_a = np.zeros(1000, dtype=int)
 pred_b = np.zeros(1000, dtype=int)
@@ -40,23 +40,26 @@ score = np.concatenate([rng.normal(1.5, 1, 10), rng.normal(0, 1, 990)])
 
 
 def roc_auc(y, s):
-    order = np.argsort(s)
-    rank = np.empty(len(s), int)
-    rank[order] = np.arange(1, len(s) + 1)
+    _, inverse, counts = np.unique(s, return_inverse=True, return_counts=True)
+    ends = np.cumsum(counts)
+    starts = ends - counts
+    rank = ((starts + 1 + ends) / 2)[inverse]
     n_pos, n_neg = int(y.sum()), int((y == 0).sum())
     return (rank[y == 1].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg)
 
 
 def avg_precision(y, s):
     order = np.argsort(-s)
-    yy = y[order]
-    return float(np.mean(np.cumsum(yy)[yy == 1]
-                         / (np.arange(1, len(y) + 1)[yy == 1])))
+    yy, ss = y[order], s[order]
+    ends = np.r_[np.flatnonzero(np.diff(ss)) + 1, len(ss)]
+    tp = np.cumsum(yy)[ends - 1]
+    precision = tp / ends
+    return float(np.sum(np.diff(np.r_[0, tp]) * precision) / y.sum())
 
 
 print("\n== ② 第二段 + 第三段真实输出 ==")
 print('ROC-AUC =', round(roc_auc(y, score), 3),
-      ' PR 曲线下面积 =', round(avg_precision(y, score), 3))
+      ' AP（非梯形 PR 面积） =', round(avg_precision(y, score), 3))
 for th in (1.5, 0.9, 0.5):
     p = (score >= th).astype(int)
     acc, prec, rec, f1 = prf(y, p)
@@ -71,7 +74,8 @@ p = (score >= 0.9).astype(int)
 pr, rc, f1, _ = precision_recall_fscore_support(y, p, average='binary', zero_division=0)
 print(f"  阈值0.9 精确/召回/F1: 手写 {prf(y, p)[1]:.6f}/{prf(y, p)[2]:.6f}/{prf(y, p)[3]:.6f}"
       f" vs sklearn {pr:.6f}/{rc:.6f}/{f1:.6f}")
-print(f"  乱猜全判正的 AP 基线 = 正例占比 = {y.mean():.3f}；sklearn AP = {average_precision_score(y, score):.3f}")
+print(f"  全等分数的 AP 等于正例占比 {y.mean():.3f}；当前评分 AP = {average_precision_score(y, score):.3f}")
+print('  正例占比是随机排序 PR 的总体参考水平，不是有限样本随机排序 AP 的恒等式。')
 
 print("\n== ④ 中间档：阈值全扫描（TP/FP/精确率/召回率/F1）==")
 print(f"{'阈值':>7} {'判正数':>7} {'TP':>4} {'FP':>5} {'精确率':>8} {'召回率':>8} {'F1':>7} {'准确率':>8}")
@@ -83,17 +87,18 @@ for th in (3.0, 2.5, 2.0, 1.5, 1.2, 1.0, 0.9, 0.8, 0.6, 0.5, 0.3, 0.0, -0.5, -1.
 
 best = max((th for th in np.linspace(-2, 3, 501)), key=lambda t: prf(y, (score >= t).astype(int))[3])
 acc, prec, rec, f1 = prf(y, (score >= best).astype(int))
-print(f"  F1 最高的阈值 = {best:.4f} → 精确率 {prec:.3f} 召回率 {rec:.3f} F1 {f1:.3f}"
+print('阈值在同一批合成分数上探索，不能把候选中最好的结果当作独立验收。')
+print(f"  候选网格中 F1 最高的阈值 = {best:.4f} → 精确率 {prec:.3f} 召回率 {rec:.3f} F1 {f1:.3f}"
       f"（预测为正 {int((score >= best).sum())} 条）")
 
-print("\n== ⑤ ROC 虚高 vs PR 诚实：把正例比例改掉会怎样 ==")
+print("\n== ⑤ 不同占比的独立抽样：ROC/AP 同时受样本波动影响 ==")
 for npos in (10, 50, 200):
     yy = np.array([1] * npos + [0] * (1000 - npos))
     ss = np.concatenate([rng.normal(1.5, 1, npos), rng.normal(0, 1, 1000 - npos)])
     print(f"  正例 {npos:>3} 条（{npos / 10:.1f}%）: ROC-AUC={roc_auc(yy, ss):.3f} "
-          f"AP={avg_precision(yy, ss):.3f} 乱猜基线 AP={yy.mean():.3f}  AP/基线={avg_precision(yy, ss) / yy.mean():.1f} 倍")
+          f"AP={avg_precision(yy, ss):.3f} 全等分数 AP={yy.mean():.3f}  AP/全等分数AP={avg_precision(yy, ss) / yy.mean():.1f} 倍")
 
-print("\n== ⑥ class weight / 重采样能不能救（用逻辑回归真跑）==")
+print("\n== ⑥ 拟合演示：仅在训练数据上评分，不评价泛化 ==")
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 rs = np.random.default_rng(0)
@@ -114,13 +119,12 @@ for name, m in (("默认", LogisticRegression(max_iter=2000)),
     print(f"  {name:<22} TP={TP:>2} FP={FP:>3} FN={FN:>2} 准确率={acc:.3f} "
           f"精确率={prec:.3f} 召回率={rec:.3f} F1={f1:.3f}")
 
-print("\n== ⑦ 过采样/欠采样只在训练集动，测试集保持 1:99 ==")
-from sklearn.utils.resampling import resample
+print("\n== ⑦ 重采样后仍在原训练数据上评分；独立留出实验见 c29_fix.py ==")
 tr = np.arange(1000)
 for name, sel in (("原样", tr),
-                  ("过采样正例到1:1", np.concatenate([tr, pos, pos])),
+                  ("正例额外复制两份（非1:1）", np.concatenate([tr, pos, pos])),
                   ("欠采样负例到1:99→1:10", np.concatenate([pos, rs.choice(np.setdiff1d(tr, pos), 100, replace=False)]))):
     m = LogisticRegression(max_iter=2000).fit(X[sel], yt[sel])
     p = m.predict(X)
     acc, prec, rec, f1 = prf(yt, p)
-    print(f"  {name:<26} 训练 {len(sel):>4} 条 → 测试集上 精确率={prec:.3f} 召回率={rec:.3f} F1={f1:.3f}")
+    print(f"  {name:<26} 训练 {len(sel):>4} 条 → 原训练数据 精确率={prec:.3f} 召回率={rec:.3f} F1={f1:.3f}")

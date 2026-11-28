@@ -7,7 +7,8 @@ X = np.array([[1, 2], [1.5, 1.8], [5, 8], [8, 8],
               [1, 0.6], [9, 11], [8, 2], [10, 2], [9, 3]])
 K = 3
 np.random.seed(1)
-centers = X[np.random.choice(len(X), K, replace=False)]
+initial_centers = X[np.random.choice(len(X), K, replace=False)].copy()
+centers = initial_centers.copy()
 
 for step in range(10):
     d = np.linalg.norm(X[:, None] - centers[None], axis=2)
@@ -38,15 +39,16 @@ def run_km(X, k, seed, iters=50):
     return sse, c, lab
 
 
+best_runs = {}
 for k in range(1, 10):
-    best = min(run_km(X, k, s)[0] for s in range(20))
-    prev = None
-    print(f"  K={k}: SSE={best:9.2f}")
+    best = min((run_km(X, k, s) for s in range(20)), key=lambda result: result[0])
+    best_runs[k] = best
+    print(f"  K={k}: SSE={best[0]:9.2f}")
 
-print("\n== ③ 轮廓系数（silhouette）与 SSE 一起看 ==")
+print("\n== ③ 轮廓系数（与上表同一次最优初始化） ==")
 from sklearn.metrics import silhouette_score
-for k in range(2, 7):
-    sse, c, lab = run_km(X, k, 0)
+for k in range(2, 9):
+    sse, c, lab = best_runs[k]
     if len(set(lab)) < 2:
         print(f"  K={k}: 只有一个簇，轮廓系数无定义")
         continue
@@ -71,10 +73,12 @@ print(f"  random 跑 20 次 inertia：最好 {min(multi):.2f} 最差 {max(multi)
       f"  → n_init=10 就是从这类里挑最好")
 
 print("\n== ⑥ 和 sklearn 对账（正文那组 seed=1）==")
-km = KMeans(n_clusters=3, init=X[np.random.default_rng(0).choice(len(X), 3, replace=False)], n_init=1).fit(X)
-print(f"  手写 centers（四舍五入到 1 位）= {np.round(np.sort(centers, axis=0), 1).tolist()}")
+km = KMeans(n_clusters=3, init=initial_centers, n_init=1, random_state=0).fit(X)
+# 只重排整行，不逐列排序：每一行始终是同一个真实中心。
+print(f"  手写 centers（按首坐标排序展示） = {np.round(centers[np.argsort(centers[:, 0])], 2).tolist()}")
 print(f"  sklearn 标签 = {km.labels_.tolist()}")
-print(f"  sklearn 中心 = {np.round(km.cluster_centers_, 2).tolist()}  inertia={km.inertia_:.2f}")
+print(f"  sklearn 中心（按首坐标排序展示） = "
+      f"{np.round(km.cluster_centers_[np.argsort(km.cluster_centers_[:, 0])], 2).tolist()}  inertia={km.inertia_:.2f}")
 print(f"  手写 SSE（按最终 labels 重算）= "
       f"{sum(((X[labels == j] - centers[j]) ** 2).sum() for j in range(K)):.2f}")
 
@@ -95,15 +99,15 @@ Circ = np.array([[r * np.cos(a), r * np.sin(a)] for r, a in zip(np.r_[r1, r2], n
 y_km = KMeans(n_clusters=2, n_init=10, random_state=0).fit_predict(Circ)
 y_db = DBSCAN(eps=0.18, min_samples=6).fit_predict(Circ)
 truth = (np.arange(240) >= 120).astype(int)
+from sklearn.metrics import adjusted_rand_score
 for nm, yy in (("K-Means", y_km), ("DBSCAN", y_db)):
-    acc = max((yy == truth).mean(), (yy != truth).mean())
-    print(f"  {nm}: 与真实内外环的一致率={acc:.3f}  簇数={len(set(yy.tolist())) - (1 if -1 in yy else 0)}"
+    print(f"  {nm}: ARI={adjusted_rand_score(truth, yy):.3f}  簇数={len(set(yy.tolist())) - (1 if -1 in yy else 0)}"
           f"{'，噪声点 ' + str(int((yy == -1).sum())) if -1 in yy else ''}")
 print(f"  同心圆 SSE：K-Means={float(sum(((Circ[y_km == j] - Circ[y_km == j].mean(0)) ** 2).sum() for j in set(y_km))):.1f}"
       f"  DBSCAN={float(sum(((Circ[y_db == j] - Circ[y_db == j].mean(0)) ** 2).sum() for j in set(y_db) if j != -1)):.1f}"
-      "（SSE 小的那个其实分错了，这就是 SSE 不能单独当判据）")
+      "（DBSCAN 的 SSE 不含噪声点，且目标不同，不能直接据此比较优劣）")
 
 print("\n== ⑨ 离群点拉偏质心：均值 vs 中位数 ==")
 Y = np.array([[1, 2], [1.5, 1.8], [1, 0.6], [50, 60]])
 print(f"  三个近点的均值={Y[:3].mean(0)}，加上 (50,60) 后的均值={Y.mean(0)}  ← 质心被拖走 {np.linalg.norm(Y.mean(0) - Y[:3].mean(0)):.1f}")
-print(f"  用中位数（K-Medoids 思路）：全体中位数={np.median(Y, axis=0)}  仍贴着人群")
+print(f"  用逐坐标中位数（不是 K-Medoids）：全体中位数={np.median(Y, axis=0)}  仍贴着人群")

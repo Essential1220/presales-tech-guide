@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""2.3 核实：① Adam 不做偏差校正时第一步是变大还是变小；② AdaGrad 停滞曲线；
-③ 同场赛跑的「改哪会坏」（标准化、Momentum 的 lr、AdaGrad 长跑）。"""
+"""2.3 核实：① Adam 不做偏差校正时第一步是变大还是变小；② AdaGrad 与 RMSProp 的步幅账本；
+③ 同场赛跑的「改哪会坏」（标准化、Momentum 的 lr、AdaGrad 接近最小二乘解）。"""
 import numpy as np
 
 np.set_printoptions(suppress=True)
@@ -86,7 +86,8 @@ def run(loss, grad, opt, lr, target=200, max_steps=200000):
             v = b1 * v + (1 - b1) * g
             s = b2 * s + (1 - b2) * g * g
             W = W - lr * (v / (1 - b1 ** t)) / (np.sqrt(s / (1 - b2 ** t)) + eps)
-        L = loss(W)
+        with np.errstate(over="ignore", invalid="ignore"):
+            L = loss(W)
         if not np.isfinite(L):
             return f"第 {t} 步发散（loss 变 nan）", W, L
         if L <= target:
@@ -113,7 +114,7 @@ for opt, lr in [('GD', 0.1), ('GD', 0.01), ('GD', 0.5), ('Momentum', 0.01),
     r, W, L = run(*std, opt, lr, max_steps=50000)
     print(f"{opt:<9} lr={lr:<8g} {r:<32} W={np.round(W, 4)}")
 
-print("\n-- AdaGrad 长跑：证明后期停滞（原始量纲，lr=2）--")
+print("\n-- AdaGrad 长跑：接近最小二乘解，不是缺陷（原始量纲，lr=2）--")
 for ms in (5616, 20000, 100000, 500000):
     r, W, L = run(*raw, 'AdaGrad', 2.0, target=-1, max_steps=ms)
     print(f"跑 {ms:>7} 步：loss={L:.2f}  W={np.round(W, 4)}")

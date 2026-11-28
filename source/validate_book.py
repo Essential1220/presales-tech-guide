@@ -75,10 +75,11 @@ for b in ['面试真题', 'p-exam', '售前最值钱', '客户追问', '一句�
         issues.append('禁语出现: %s' % b)
 
 # 5) 代码块 lang 属性与空 span：与备份基线对照，只报我新增的
-b_no_lang = len(re.findall(r'<pre(?![^>]*lang=)[^>]*>', base))
-b_empty_span = len(re.findall(r'<span>\s*</span>', base))
-n_no_lang = len(re.findall(r'<pre(?![^>]*lang=)[^>]*>', s))
-n_empty_span = len(re.findall(r'<span>\s*</span>', s))
+base_scan = re.sub(r"<script.*?</script>", " ", base, flags=re.S)
+b_no_lang = len(re.findall(r'<pre(?![^>]*lang=)[^>]*>', base_scan))
+b_empty_span = len(re.findall(r'<span>\s*</span>', base_scan))
+n_no_lang = len(re.findall(r'<pre(?![^>]*lang=)[^>]*>', scan))
+n_empty_span = len(re.findall(r'<span>\s*</span>', scan))
 if n_no_lang > b_no_lang:
     issues.append('新增 %d 个 pre 缺 lang 属性（基线 %d）' % (n_no_lang - b_no_lang, b_no_lang))
 if n_empty_span > b_empty_span:
@@ -86,12 +87,12 @@ if n_empty_span > b_empty_span:
 print('基线对照：pre 缺 lang %d→%d｜空 span %d→%d' % (b_no_lang, n_no_lang, b_empty_span, n_empty_span))
 
 # 6) 结构统计
-plain = re.sub(r'<[^>]+>', '', s)
+plain = re.sub(r'<[^>]+>', '', scan)
 stats = {
     'h2 小节': len(ids and re.findall(r"<h2 id=", s)),
-    '代码块 pre': len(re.findall(r'<pre', s)),
+    '代码块 pre': len(re.findall(r'<pre', scan)),
     '表格': len(re.findall(r'<table', s)),
-    '本节回顾': len(re.findall(r'<span>本节回顾</span>', s)),
+    '本节回顾': len(re.findall(r'<h[2-6]\b[^>]*>(?:<span>)?本节回顾(?:</span>)?</h[2-6]>', s)),
     '代码实测': len(re.findall(r'<span>代码实测', s)),
     '照实说': len(re.findall(r'<span>照实说</span>', s)),
     '回头串一遍': len(re.findall(r'回头串一遍', s)),
@@ -99,10 +100,10 @@ stats = {
     '字数(纯文本)': len(plain),
 }
 
-print('1.10 标题出现次数:', s.count('1.10 评估的统计基础'),
-      '| 速查现编号:', s.count('1.11 本篇速查与逻辑链'),
-      '| 残留 1.10 速查:', s.count('1.10 本篇速查与逻辑链'))
-print('1.9 引用已修正:', s.count('把 1.7 的精确率、召回率搬到'), '处')
+print('1.9 标题出现次数:', s.count('1.9 评估的统计基础'),
+      '| 速查现编号:', s.count('1.10 本篇速查与逻辑链'),
+      '| 残留 1.11 速查:', s.count('1.11 本篇速查与逻辑链'))
+print('1.8 引用已修正:', s.count('把 1.6 的精确率、召回率搬到'), '处')
 for k, v in stats.items():
     print('%-12s %s' % (k, v))
 print()

@@ -10,4 +10,4 @@ print(f"外推 C=1e20: 预测 {pred:.4f} | 真值 {L[3]:.4f} | 相对误差 {abs
 
 half_mult = 2 ** (1 / abs(k))
 print(f"损失减半 → 计算量 × 2^(1/|k|) = 2^{1/abs(k):.1f} ≈ {half_mult:.0f} 倍")
-print(f"验算: 计算量翻 {half_mult:.0f} 倍后损失 = {3.2*(C[3]*half_mult)**(-0.05):.4f} ≈ {L[3]/2:.4f} 的一半")
+print(f"验算: 计算量翻 {half_mult:.0f} 倍后损失 = {3.2*(C[3]*half_mult)**(-0.05):.4f} ≈ 原损失 {L[3]:.4f} 的一半")

@@ -15,8 +15,10 @@ def grad_through_time(mode, scale):
     h.sum().backward()                              # 看 h0 有多大话语权
     return h0.grad.norm().item()
 
-print('同样 40 步，看"第 0 步的状态"对"第 40 步输出"还有多大话语权：')
-for mode in ['tanh链(RNN)', '加法主干(LSTM)']:
-    for scale, tag in [(0.8, '收缩'), (1.1, '放大')]:
+print('同样 40 步，测末状态之和对初始状态的梯度范数：')
+print('加法主干只是残差链，不是完整 LSTM；四组 W 分别抽样，不是严格配对对照。')
+print('scale 是初始化缩放系数，不保证逐步收缩或放大；本例不更新参数。')
+for mode in ['tanh链(RNN)', '加法主干(残差)']:
+    for scale in (0.8, 1.1):
         g = grad_through_time(mode, scale)
-        print(f'{mode}  W{tag}型: 初始状态梯度范数 = {g:.6f}')
+        print(f'{mode}  scale={scale}: 初始状态梯度范数 = {g:.6e}')

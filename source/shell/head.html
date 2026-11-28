@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang='zh-CN'>
 <head>
 <meta charset='UTF-8'><meta name='viewport' content='width=device-width initial-scale=1'>
 <link rel='icon' href='data:,'>
@@ -102,7 +102,7 @@ p > .md-image:only-child:not(.md-img-error) img, p > img:only-child { display: b
 #write.first-line-indent p > .md-image:only-child:not(.md-img-error) img { left: -2em; position: relative; }
 p > .md-image:only-child { display: inline-block; width: 100%; }
 #write .MathJax_Display { margin: 0.8em 0px 0px; }
-.md-math-block { width: 100%; }
+.md-math-block { width: 100%; overflow-x: auto; padding: 0.3em 0; }
 .md-math-block:not(:empty)::after { display: none; }
 .MathJax_ref { fill: currentcolor; }
 [contenteditable="true"]:active, [contenteditable="true"]:focus, [contenteditable="false"]:active, [contenteditable="false"]:focus { outline: 0px; box-shadow: none; }
@@ -591,7 +591,7 @@ header, .context-menu, .megamenu-content, footer{
 
 
 
-</style><title>AI 技术与原理宝典</title>
+</style><title>大模型与 Agent：原理与实现</title>
 <style type='text/css'>
 html { scroll-behavior: smooth; }
 h1, h2, h3, h4 { scroll-margin-top: 24px; }
@@ -613,7 +613,7 @@ h1, h2, h3, h4 { scroll-margin-top: 24px; }
 <style type='text/css'>
 /* ===== 进度条 ===== */
 #chap-progress { position: fixed; top: 0; left: 0; right: 0; height: 36px;
-  background: rgba(30,30,30,.92); color: #e0e0e0; font-size: 12px; z-index: 99990;
+  background: rgba(30,30,30,.92); color: #e0e0e0; font-size: 12px; z-index: 890; pointer-events: none;
   display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
   box-shadow: 0 1px 8px rgba(0,0,0,.3); transform: translateY(-100%); transition: transform .3s; }
 #chap-progress.show { transform: translateY(0); }
@@ -696,7 +696,12 @@ body.typora-export { padding: 0; }
   box-shadow: 0 1px 3px rgba(20, 30, 45, .07), 0 12px 40px rgba(20, 30, 45, .07);
   border-radius: 0 0 6px 6px;
 }
-#write p { margin: .92em 0; text-align: justify; }
+#write p { margin: .85em 0; text-align: start; }
+#write li > p { margin: .35em 0; }
+#write > h1:first-child { margin-top: 0; }
+/* 启用侧栏时从首帧隐藏重复目录；禁用脚本时保留原生目录。 */
+body:is(.ui-shift,.ui-narrow) #write > [id="目录"],
+body:is(.ui-shift,.ui-narrow) #write > [id="目录"] + ul { display: none; }
 #write h1 {
   font-size: 1.72em; line-height: 1.45; margin: 2.6em 0 1.1em; padding: .5em .8em;
   color: #0e2f5c; background: linear-gradient(90deg, #eaf1fb, #ffffff);
@@ -731,7 +736,8 @@ body.typora-export { padding: 0; }
 #write tbody tr:hover td { background: #f2f7ff; }
 /* 代码块与行内码 */
 #write pre.md-fences {
-  font-size: .86em; line-height: 1.68; margin: 1.15em 0; padding: 15px 17px;
+  font-size: .92em; line-height: 1.6; letter-spacing: normal; tab-size: 4;
+  max-width: 100%; margin: 1.15em 0; padding: .9em 1.1em;
   background: var(--code-bg); border: 1px solid #e6e9ee; border-left: 3px solid #9db8d6;
   border-radius: 7px; white-space: pre-wrap; word-break: break-word;
   font-family: "JetBrains Mono", "Cascadia Code", Consolas, "Microsoft YaHei Mono", monospace;
@@ -771,6 +777,9 @@ body:not(.code-wrap) #write pre.md-fences { white-space: pre; overflow-x: auto; 
 }
 .img-zoom-inner img { max-width: 100%; height: auto; display: block; }
 .img-zoom-inner svg { width: 86vw; max-width: 100%; height: auto; display: block; }
+.img-zoom-inner svg[data-diagram] { min-width: 680px; max-width: none; }
+#write img[data-official] { display: block; width: 100%; height: auto; }
+.img-zoom-inner img[data-official] { width: max(1100px, 86vw); max-width: none; height: auto; }
 /* 两种语义框：核心认知 / 为什么要讲这节 */
 #write blockquote.bq-core {
   margin: 1.6em 0; padding: 15px 20px; background: #fff8e6; color: #4a3a10;
@@ -807,6 +816,8 @@ body:not(.code-wrap) #write pre.md-fences { white-space: pre; overflow-x: auto; 
 body { background: var(--bg); }
 body.ui-narrow #write { margin-left: auto; }
 body.ui-shift { padding-left: var(--side); }
+body.ui-shift #chap-progress { left: var(--side); }
+body.ui-narrow #chap-progress { padding-left: 64px; }
 body.ui-shift #write { margin-left: auto; }
 #ui-side {
   position: fixed; top: 0; left: 0; bottom: 0; width: var(--side); z-index: 900;
@@ -852,8 +863,8 @@ body.ui-dark #ui-toc a.ui-h3 { color: #9fb0c0; }
   box-shadow: 0 2px 8px rgba(20, 30, 45, .12);
 }
 body.ui-narrow #ui-menu { display: block; }
-body.ui-narrow #ui-side { transform: translateX(-100%); transition: transform .22s ease; }
-body.ui-narrow #ui-side.ui-open { transform: translateX(0); box-shadow: 0 0 40px rgba(0, 0, 0, .22); }
+body.ui-narrow #ui-side { left: calc(-1 * var(--side)); transition: left .22s ease; }
+body.ui-narrow #ui-side.ui-open { left: 0; box-shadow: 0 0 40px rgba(0, 0, 0, .22); }
 /* 三档字号（作用到正文，不动代码块字号比例） */
 body.ui-fs1 { font-size: 15px; }
 body.ui-fs2 { font-size: 16.5px; }
@@ -899,10 +910,10 @@ body.ui-dark hr, body.ui-dark #write hr { border-top-color: #2b3745; }
   function uiInit() {
   var doc = document, body = doc.body;
   var side = doc.createElement('div'); side.id = 'ui-side';
-  side.innerHTML = '<div class="ui-head"><div class="ui-title">AI 技术与原理宝典</div>' +
+  side.innerHTML = '<div class="ui-head"><div class="ui-title">大模型与 Agent：原理与实现</div>' +
     '<input id="ui-search" type="search" placeholder="搜目录：标题 / 关键词"></div>' +
     '<nav id="ui-toc"></nav>' +
-    '<div id="ui-tools"><button id="ui-sprint" title="面试冲刺（Alt+S）">面试冲刺</button>' +
+    '<div id="ui-tools"><button id="ui-sprint" title="概念速查（Alt+S）">概念速查</button>' +
     '<button id="ui-fs">字号 中</button>' +
     '<button id="ui-wrap">换行 开</button>' +
     '<button id="ui-top">回顶</button></div>';
@@ -915,6 +926,7 @@ body.ui-dark hr, body.ui-dark #write hr { border-top-color: #2b3745; }
   var toc = doc.getElementById('ui-toc'), frag = doc.createDocumentFragment();
   var items = [], lastH1 = -1, lastH2 = -1;
   Array.prototype.forEach.call(doc.querySelectorAll('#write h1, #write h2, #write h3'), function (h) {
+    if (h.id === '目录' && h.parentElement.id === 'write') return; // 隐藏标题不参与位置二分
     if (!h.id) { h.id = 'uiauto-' + items.length; }
     var level = h.tagName === 'H1' ? 1 : (h.tagName === 'H2' ? 2 : 3);
     if (level === 1) { lastH1 = items.length; lastH2 = -1; }
@@ -944,22 +956,14 @@ body.ui-dark hr, body.ui-dark #write hr { border-top-color: #2b3745; }
       if (c) c.style.visibility = 'hidden';
     }
   });
-  // 正文顶部那份 200 行的老"目录"和侧栏重复了，收起来（内容没删，侧栏就是它）
-  var oldToc = doc.getElementById('目录');
-  if (oldToc && oldToc.nextElementSibling && oldToc.nextElementSibling.tagName === 'UL') {
-    oldToc.style.display = 'none';
-    oldToc.nextElementSibling.style.display = 'none';
-  }
-
-  // 窄屏 / 抽屉
+  // 跨过断点才切换抽屉；普通 resize 不改写版心。
+  var wide = matchMedia('(min-width: 1080px)');
   function fit() {
-    var narrow = window.innerWidth < 1080;
-    body.classList.toggle('ui-narrow', narrow);
-    body.classList.toggle('ui-shift', !narrow);
-    if (!narrow) side.classList.remove('ui-open');
-    measure();
+    body.classList.toggle('ui-narrow', !wide.matches);
+    body.classList.toggle('ui-shift', wide.matches);
+    if (wide.matches) side.classList.remove('ui-open');
   }
-  window.addEventListener('resize', fit); fit();
+  wide.addEventListener('change', fit); fit();
   menu.addEventListener('click', function () { side.classList.toggle('ui-open'); });
 
   // 折叠状态 + 搜索过滤：q 为空时按 open 状态显示，否则只显示命中项及其祖先
@@ -986,13 +990,6 @@ body.ui-dark hr, body.ui-dark #write hr { border-top-color: #2b3745; }
     });
   }
 
-  // 标题的文档坐标缓存：1433 个标题不能每帧都 getBoundingClientRect
-  var tops = [];
-  function measure() {
-    tops = items.map(function (it) { return it.h.getBoundingClientRect().top + window.scrollY; });
-  }
-  window.addEventListener('load', measure);
-  setTimeout(measure, 1200);
 
   toc.addEventListener('click', function (e) {
     var c = e.target;
@@ -1014,12 +1011,13 @@ body.ui-dark hr, body.ui-dark #write hr { border-top-color: #2b3745; }
   // 当前节高亮：滚动时找最后一个已经越过头部的标题
   var cur = null;
   function mark() {
-    if (!tops.length) measure();
-    var best = null, y = window.scrollY + 90;
-    for (var i = 0; i < tops.length; i++) {
-      if (tops[i] <= y) best = items[i];
-      else break;
+    var lo = 0, hi = items.length;
+    while (lo < hi) {
+      var mid = (lo + hi) >>> 1;
+      if (items[mid].h.getBoundingClientRect().top <= 90) lo = mid + 1;
+      else hi = mid;
     }
+    var best = items[Math.max(0, lo - 1)];
     if (best && best !== cur) {
       if (cur) cur.a.classList.remove('ui-on');
       best.a.classList.add('ui-on'); cur = best;
@@ -1028,39 +1026,41 @@ body.ui-dark hr, body.ui-dark #write hr { border-top-color: #2b3745; }
       if (best.level >= 2 && items[best.h1] && !items[best.h1].open) { items[best.h1].open = true; changed = true; }
       if (changed && !q) applyTree();
       var box = toc.getBoundingClientRect(), r = best.a.getBoundingClientRect();
-      if (r.top < box.top || r.bottom > box.bottom) best.a.scrollIntoView({ block: 'center' });
+      if (r.top < box.top || r.bottom > box.bottom) {
+        toc.scrollTop += r.top - box.top - (toc.clientHeight - r.height) / 2;
+      }
     }
   }
   applyTree();
   var tick = false;
-  window.addEventListener('scroll', function () {
-    if (!tick) { tick = true; requestAnimationFrame(function () { mark(); tick = false; }); }
-  }); mark();
+  function queueMark() {
+    if (!tick) { tick = true; requestAnimationFrame(function () { tick = false; mark(); }); }
+  }
+  window.addEventListener('scroll', queueMark, { passive: true });
+  window.addEventListener('resize', queueMark);
+  if (items.length) { cur = items[0]; cur.a.classList.add('ui-on'); }
+  if (location.hash) queueMark(); // 普通首屏无需读取标题位置；恢复滚动由 scroll 处理
 
-  // 字号三档 + 深浅色，记住选择
-  var fsNames = ['小', '中', '大'], fs = parseInt(localStorage.getItem('ui-fs') || '1', 10);
+  function remember(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+  var fsNames = ['小', '中', '大'];
+  var fs = body.classList.contains('ui-fs1') ? 0 : body.classList.contains('ui-fs3') ? 2 : 1;
   var fsBtn = doc.getElementById('ui-fs');
-  function applyFs() {
-    body.classList.remove('ui-fs1', 'ui-fs2', 'ui-fs3');
+  fsBtn.textContent = '字号 ' + fsNames[fs];
+  fsBtn.addEventListener('click', function () {
+    body.classList.remove('ui-fs' + (fs + 1));
+    fs = (fs + 1) % 3;
     body.classList.add('ui-fs' + (fs + 1));
     fsBtn.textContent = '字号 ' + fsNames[fs];
-    measure();
-  }
-  fsBtn.addEventListener('click', function () {
-    fs = (fs + 1) % 3; localStorage.setItem('ui-fs', fs); applyFs();
-  }); applyFs();
+    remember('ui-fs', fs); queueMark();
+  });
 
-  // 代码换行开关：默认换行，关掉后横向滚动（复制友好）
   var wrapBtn = doc.getElementById('ui-wrap');
-  var wrapOn = localStorage.getItem('ui-wrap') !== '0';
-  function applyWrap() {
-    body.classList.toggle('code-wrap', wrapOn);
-    wrapBtn.textContent = '换行 ' + (wrapOn ? '开' : '关');
-    measure();
-  }
+  function labelWrap() { wrapBtn.textContent = '换行 ' + (body.classList.contains('code-wrap') ? '开' : '关'); }
+  labelWrap();
   wrapBtn.addEventListener('click', function () {
-    wrapOn = !wrapOn; localStorage.setItem('ui-wrap', wrapOn ? '1' : '0'); applyWrap();
-  }); applyWrap();
+    remember('ui-wrap', body.classList.toggle('code-wrap') ? '1' : '0');
+    labelWrap(); queueMark();
+  });
 
   // 只保留白色阅读：清掉历史遗留的深色状态，避免一打开就是黑底
   try {
@@ -1095,5 +1095,19 @@ body.ui-dark hr, body.ui-dark #write hr { border-top-color: #2b3745; }
 })();
 </script>
 </head>
-<body class='typora-export os-windows'><div class='typora-export-content'>
+<body class='typora-export os-windows'>
+<script>
+// 在解析长正文前确定版心、字号和代码换行，不读取元素尺寸。
+(function () {
+  var classes = document.body.classList, fs = '1', wrap = true;
+  try {
+    fs = localStorage.getItem('ui-fs') || '1';
+    wrap = localStorage.getItem('ui-wrap') !== '0';
+  } catch (e) { /* file:// 可能禁用存储 */ }
+  classes.add(matchMedia('(min-width: 1080px)').matches ? 'ui-shift' : 'ui-narrow');
+  classes.add('ui-fs' + (/^[012]$/.test(fs) ? Number(fs) + 1 : 2));
+  classes.toggle('code-wrap', wrap);
+})();
+</script>
+<div class='typora-export-content'>
 <div id='write'  class=''>

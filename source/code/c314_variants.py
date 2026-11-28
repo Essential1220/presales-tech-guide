@@ -5,7 +5,7 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
 text = "白日依山尽"
 pairs = [(text[:i], text[i]) for i in range(1, len(text))]
-print('=== A 正文口径复跑（7 行输出）===')
+print('=== A 正文口径复跑（4 行输出）===')
 for q, a in pairs:
     print(f"看到「{q}」→ 该猜「{a}」")
 print("一句 5 个字的话，白送", len(pairs), "道训练题")

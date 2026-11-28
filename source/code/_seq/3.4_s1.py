@@ -43,5 +43,3 @@ class TransformerBlock(nn.Module):                   # 一层 = 注意力 + FFN 
 
 x = torch.randn(6, D)                                # 一句话 6 个词
 print("输入:", tuple(x.shape), "→ 输出:", tuple(TransformerBlock()(x).shape))
-# Encoder = N 个块直堆；Decoder 只多一个 causal 掩码 + 对 Encoder 的交叉注意力
-# GPT = 堆 Decoder（causal=True）；BERT = 堆 Encoder——同源不同向（见 4.5）

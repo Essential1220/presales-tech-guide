@@ -4,10 +4,10 @@ import math, io, sys
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
 print('=== A KV 显存阶梯（每 token 字节 = 层×2×KV头×头维×2字节）===')
-for tag, layers, kvh, hd in (('教学模型 32/8/64', 32, 8, 64), ('Llama-3-8B 32/8/128', 32, 8, 128),
-                             ('70B 80/8/128', 80, 8, 128)):
+for tag, layers, kvh, hd in (('教学模型 32/8/64', 32, 8, 64), ('结构假设 32/8/128', 32, 8, 128),
+                             ('结构假设 80/8/128', 80, 8, 128)):
     per = layers * 2 * kvh * hd * 2
-    print(f'   {tag}: 每 token {per:,} 字节 = {per/1024:.0f} KiB｜1K→{per*1024/1024/1024:.2f} GiB｜'
+    print(f'   {tag}: 每 token {per:,} 字节 = {per/1024:.0f} KiB｜1K→{per*1024/1024/1024/1024:.2f} GiB｜'
           f'32K→{per*32768/1024/1024/1024:.2f} GiB｜128K→{per*131072/1024/1024/1024:.2f} GiB')
 print('   对照权重：8B FP16 = 16 GB、70B FP16 = 140 GB')
 
@@ -44,14 +44,14 @@ for page in (8, 16, 64, 256):
 
 print('\n=== F TTFT/TPOT 换个数：Prompt Cache 命中把首字砍掉 80% 之后 ===')
 for tag, ttft in (('未命中', 6.0), ('命中（省 80%）', 6.0 * 0.2)):
-    total = ttft + 1000 * 0.02
-    print(f'   提示 8000 token、生成 1000 token、TTFT {ttft:.1f}s → 总时长 {total:.1f}s｜'
+    total = ttft + (1000 - 1) * 0.02
+    print(f'   提示 8000 token、生成 1000 token、TTFT {ttft:.1f}s → 总时长 {total:.2f}s｜'
           f'首字占比 {ttft/total:.0%}')
 
-print('\n=== G 算术强度随 KV 头数怎么变（MQA 把搬运砍到 1/8）===')
-n, layers, d = 1024, 32, 64
+print('\n=== G 算术强度随 KV 头数怎么变（Q 头固定 8，MQA 把搬运砍到 1/8）===')
+n, layers, d, query_heads = 1024, 32, 64, 8
 for heads in (8, 4, 1):
     kv = n * layers * 2 * heads * d * 2
-    flops = 2 * 2 * n * d * heads * layers
+    flops = 2 * 2 * n * d * query_heads * layers  # QK + AV，乘加计 2 FLOPs
     print(f'   KV 头 {heads}: 搬运 {kv/1024/1024:5.1f} MiB｜强度 {flops/kv:5.0f} FLOP/字节'
-          f'（强度随头数一起降——注意 attention FLOPs 也跟着降）')
+          f'｜QK+AV FLOPs {flops}（FP16 KV 载荷减少，Q 头和计算量不变）')

@@ -80,7 +80,7 @@ class BasicBlock(nn.Module):
         self.conv2 = nn.Conv2d(cout, cout, 3, stride=1, padding=1, bias=bias)
         self.bn2 = nn.BatchNorm2d(cout)
         self.shortcut = nn.Sequential()
-        if stride != 1 or cin != cout:
+        if residual and (stride != 1 or cin != cout):
             self.shortcut = nn.Sequential(
                 nn.Conv2d(cin, cout, 1, stride=stride, bias=bias),
                 nn.BatchNorm2d(cout))

@@ -46,9 +46,8 @@ for k in (1, 5, 15, 51):
           f"｜曼哈顿 {knn_acc(Xtr, ytr, Xte, yte, k, 'man'):.3f}")
 
 # ---------- C 高维距离集中 ----------
-print("\n=== C 维度越高，最近/最远点的距离差越小 ===")
+print("\n=== C 维度越高，最近/最远距离比越接近 1 ===")
 rng = np.random.default_rng(0)
-q = rng.standard_normal(2)
 for dim in (2, 5, 10, 50, 200):
     P = rng.standard_normal((2000, dim))
     qq = rng.standard_normal(dim)

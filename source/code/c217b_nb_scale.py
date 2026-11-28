@@ -116,7 +116,7 @@ for t in (0.3, 0.5, 0.7, 0.9):
 print('\n⑤ 训练数据越少，平滑的影响越大（看 AUC）：')
 for n in (20, 60, 200, 800, 1600):
     idx = np.arange(n)
-    for alpha, tag in ((0.0, 'α=0'), (1.0, 'α=1')):
+    for alpha, tag in ((0.0, 'α≈0（数值epsilon）'), (1.0, 'α=1')):
         m = MyMultinomialNB(alpha=max(alpha, 1e-9)).fit(Ctr[idx], ytr[idx])
         try:
             a = roc_auc_score(yte, m.predict_proba(Cte)[:, 1])
@@ -124,5 +124,5 @@ for n in (20, 60, 200, 800, 1600):
             a = float('nan')
         print(f'    训练 {n:>4} 条｜{tag}  AUC {a:.3f}', end='   ')
     print()
-print('  → 数据薄的时候，α=0 会因为某个词没出现过而一票否决（③ 里那个 -inf），AUC 明显受损；'
-      '数据够了以后两者接近。')
+print('  → 数据薄的时候，α≈0 会因未出现词得到极小概率、AUC 明显受损；数据够了以后两者接近。')
+print('     这里用 1e-9 避免 log(0) 与 0/0，因此不是严格 α=0 的零概率实验。')

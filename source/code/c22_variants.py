@@ -59,21 +59,27 @@ y_reg = np.array([2.1, 3.9, 6.2, 7.8, 10.1])
 y_clf = np.array([0.0, 0.0, 0.0, 1.0, 1.0])
 
 
-def gd2(fit_y, activate, epochs=2000, lr=0.01):
+def gd2(fit_y, activate, epochs=2000, lr=0.01, loss="mse", activate_grad=None):
+    # mse 默认配恒等输出；配 sigmoid 时传 activate_grad=lambda p: p*(1-p)。
+    # ce 专指 sigmoid + 二元交叉熵，对 z 的导数已化简为 p-y。
     w, b = 0.0, 0.0
     n = len(X)
     for _ in range(epochs):
-        err = activate(X * w + b) - fit_y
-        w -= lr * (err @ X) / n
-        b -= lr * err.mean()
+        pred = activate(X * w + b)
+        delta = pred - fit_y
+        if loss == "mse" and activate_grad is not None:
+            delta = delta * activate_grad(pred)
+        factor = 2 if loss == "mse" else 1
+        w -= lr * factor * (delta @ X) / n
+        b -= lr * factor * delta.mean()
     return w, b
 
 
 sig = lambda z: 1 / (1 + np.exp(-z))
 lw, lb = gd2(y_reg, lambda z: z)
-cw, cb = gd2(y_clf, sig)
+cw, cb = gd2(y_clf, sig, loss="ce")
 print(f"线性回归 w={lw:.3f} b={lb:.3f}: x=8 → {lw * 8 + lb:.2f}   x=1 → {lw + lb:.2f}")
-print(f"逻辑回归 w={cw:.3f} b={cb:.3f}: z(8)={cw * 8 + cb:.3f} → σ={sig(cw * 8 + cb):.4f}   "
+print(f"逻辑回归（交叉熵） w={cw:.3f} b={cb:.3f}: z(8)={cw * 8 + cb:.3f} → σ={sig(cw * 8 + cb):.4f}   "
       f"z(1)={cw + cb:.3f} → σ={sig(cw + cb):.4f}")
 
 # 硬拿线性回归拟合 0/1 标签

@@ -3,21 +3,38 @@
 回写：python sec_md.py write 1.9 x.md → 把 md 转成 HTML 片段（打印，不写书）
 往返自检：python sec_md.py check 1.6 1.7 1.8   → 导出的 md 再转回来，与原节比对
 """
-import re, sys, html
+import os, re, sys, html
 
-BOOK = r"C:\Users\Administrator\Desktop\售前技术指南.html"
+BOOK = os.path.abspath(os.path.join("..", "index.html"))
+FRONT_SECTIONS = {
+    "d0-guide": ("导读", ("目录", "导读.md")),
+    "d0-sprint": ("冲刺", ("目录", "面试冲刺.md")),
+    "d0-search-planning": ("基础一", ("篇首", "00_经典AI基础.md")),
+    "d0-knowledge-reasoning": ("基础二", ("篇首", "00_知识推理基础.md")),
+    "d0-tools": ("工具", ("目录", "阅读工具.md")),
+}
+
+def section_end(s, start, end):
+    """Keep chapter headings and the book footer outside an h2 section."""
+    boundary = re.search(r"<h1[ >]|<script\b|<p>&nbsp;</p>", s[start:end])
+    return start + boundary.start() if boundary else end
+
 
 def sections(s):
-    hs = [(m.start(), re.sub(r"<[^>]+>", "", m.group(2)).strip())
-          for m in re.finditer(r"<h2 id='([^']*)'>(.*?)</h2>", s, re.S)] + [(len(s), None)]
+    hs = [(m.start(), re.sub(r"<[^>]+>", "", m.group(2)).strip(), m.group(1))
+          for m in re.finditer(r"<h2 id='([^']*)'>(.*?)</h2>", s, re.S)] + [(len(s), None, None)]
     out = {}
     for i in range(len(hs) - 1):
         if hs[i][1]:
-            out[hs[i][1].split(" ")[0]] = (hs[i][0], hs[i + 1][0])
+            front = FRONT_SECTIONS.get(hs[i][2])
+            key = front[0] if front else hs[i][1].split(" ")[0]
+            out[key] = (hs[i][0], section_end(s, hs[i][0], hs[i + 1][0]))
     return out
 
 # ───────────────────────── HTML → MD ─────────────────────────
 def inline_h2m(t):
+    if t.strip().startswith("$$") and t.strip().endswith("$$"):
+        return html.unescape(t).strip()
     t = re.sub(r"<strong>\s*<span>(.*?)</span>\s*</strong>", r"**\1**", t, flags=re.S)
     t = re.sub(r"<strong>(.*?)</strong>", r"**\1**", t, flags=re.S)
     t = re.sub(r"<code>(.*?)</code>", lambda m: "`" + html.unescape(m.group(1)) + "`", t, flags=re.S)
@@ -47,6 +64,9 @@ def html_to_md(seg):
     seg = re.sub(r"(</h[234]>|</p>|</li>|</ul>|</ol>|</figure>|</blockquote>|<hr />)", r"\1\n", seg)
     seg = re.sub(r"<h2 id='([^']*)'>(.*?)</h2>",
                  lambda m: "## %s {#%s}\n" % (inline_h2m(m.group(2)), m.group(1)), seg, count=1)
+    # Nested lists stay as HTML because the Markdown list renderer is flat.
+    if re.search(r"<(?:ul|ol)>(?:(?!</?(?:ul|ol)>).)*<(?:ul|ol)>", seg, re.S):
+        return seg.strip() + "\n"
     parts, buf = [], []
     # 先把 pre / figure(svg) / figure(table) / blockquote 切出来当整块处理
     token = re.compile(r"(<pre.*?</pre>|<figure>\s*<svg.*?</svg>\s*</figure>|<figure>\s*<table.*?</table>\s*</figure>|<blockquote[^>]*>.*?</blockquote>|<hr />)", re.S)
@@ -168,6 +188,16 @@ def md_to_html(md):
             body = esc("\n".join(lines[i + 1:j]))
             out.append('<pre class="md-fences md-end-block" spellcheck="false" lang="%s">%s</pre>' % (lang, body))
             i = j + 1; continue
+        if ln.strip() == "$$":
+            j = i + 1
+            while j < len(lines) and lines[j].strip() != "$$":
+                j += 1
+            if j == len(lines):
+                raise ValueError("未闭合的块公式")
+            body = esc("\n".join(lines[i + 1:j]))
+            out.append('<p class="md-math-block">$$\n%s\n$$</p>' % body)
+            i = j + 1
+            continue
         if ln.startswith(":::"):
             kind = ln[3:].strip()
             if kind not in ("why", "core"):
@@ -209,7 +239,9 @@ def md_to_html(md):
             while not re.search(r"(</figure>|</pre>)\s*$", lines[j]):
                 j += 1
             out.append("\n".join(lines[i:j + 1])); i = j + 1; continue
-        if ln.startswith("| ") and i + 1 < len(lines) and set(lines[i + 1].replace("|", "").replace(" ", "")) <= {"-"}:
+        if (ln.startswith("| ") and i + 1 < len(lines)
+                and all(re.fullmatch(r":?-{3,}:?", cell.strip())
+                        for cell in lines[i + 1].strip().strip("|").split("|"))):
             head = [c.strip() for c in ln.strip().strip("|").split("|")]
             rows = []
             j = i + 2

@@ -12,5 +12,6 @@ t0 = time.perf_counter()
 for _ in range(n):
     x @ W                                          # decode：1024 次单 token
 t_dec = time.perf_counter() - t0
-print(f"Prefill（1024 token 并行一次）: {t_pre*1000:.1f} ms")
-print(f"Decode（1024 次单 token 串行）: {t_dec*1000:.1f} ms | 慢 {t_dec/t_pre:.0f} 倍")
+print('CPU/NumPy 单次矩阵乘计时，不是实际 prefill/decode 基准；没有 KV 或自回归依赖。')
+print(f"整块矩阵乘（1024×512）: {t_pre*1000:.1f} ms")
+print(f"重复单行矩阵乘（1024 次）: {t_dec*1000:.1f} ms；时间比 {t_dec/t_pre:.2f}")

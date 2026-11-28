@@ -1,14 +1,16 @@
 # -*- coding: utf-8 -*-
-"""3.14 RoPE 实测：正文那 9 行 + "点积只看相对距离"的三行证明 + 两个常见写错。"""
-import numpy as np, math, io, sys
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+"""3.14 RoPE 二维旋转、固定内容下的相对位置核对与错误写法。"""
+import numpy as np, math, sys
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 
 theta = 10000 ** (-2 * 2 / 16)
 alpha = 3 * theta
 x_new, y_new = np.cos(alpha), np.sin(alpha)
 print(f"θ₂={theta:.1f}  α={alpha:.1f}  (1, 0) → ({x_new:.2f}, {y_new:.2f})")
 print("长度不变:", round(x_new ** 2 + y_new ** 2, 6))
-print("权重共享省下:", 3502 * 96, "个参数")
+print('RoPE 是位置旋转，不等于输入嵌入与输出权重共享；本例不统计整模型参数。')
 print(f"   精确值 ({x_new:.4f}, {y_new:.4f})｜位置 30 的转角 = {30*theta:.1f} rad = {math.degrees(30*theta):.1f}°")
 
 print('\n=== 各对维度的频率（快慢刻度）===')
@@ -23,7 +25,8 @@ def rot(v, ang):
     return np.array([v[0] * c - v[1] * s, v[0] * s + v[1] * c])
 
 
-print('\n=== 证明"点积只看相对距离"（距离都是 2 的三组位置）===')
+
+print('\n=== 固定 q/k：位置因子只依赖相对位移（位置差都是 2）===')
 q, k = np.array([1.0, 0.5]), np.array([-0.3, 1.2])
 th = 10000 ** (-4 / 16)
 for a, b in [(3, 1), (30, 28), (100, 98)]:

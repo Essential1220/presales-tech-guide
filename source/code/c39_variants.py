@@ -17,7 +17,8 @@ for i, h in ((8, 16), (8, 32), (64, 16), (64, 512)):
     l = sum(p.numel() for p in nn.LSTM(i, h, batch_first=True).parameters())
     print(f'  input={i:<4} hidden={h:<5} RNN {r:>9,}  LSTM {l:>10,}  比值 {l / r:.2f}')
 
-print('\n=== C 梯度沿时间链：步数 T 的影响（scale=0.8 收缩 / 1.1 放大）===')
+print('\n=== C 梯度沿时间链：步数 T 与初始化 scale 的影响 ===')
+print('scale 不保证逐步收缩或放大；加法主干是残差链，不是完整 LSTM。')
 
 
 def grad_through_time(mode, scale, T, d=8, fn='tanh'):
@@ -33,11 +34,11 @@ def grad_through_time(mode, scale, T, d=8, fn='tanh'):
     return h0.grad.norm().item()
 
 
-for scale, tag in ((0.8, '收缩'), (1.1, '放大')):
+for scale in (0.8, 1.1):
     for T in (10, 20, 40, 80):
         c = grad_through_time('chain', scale, T)
         a = grad_through_time('add', scale, T)
-        print(f'  W{tag} T={T:<3} 乘法链 {c:.3e}   加法主干 {a:.4f}')
+        print(f'  scale={scale} T={T:<3} 普通链 {c:.3e}   残差链 {a:.4f}')
 
 print('\n=== D 把 scale 拉到很大（3 / 5 / 8）会怎样 ===')
 for scale in (3.0, 5.0, 8.0):
@@ -47,9 +48,9 @@ for scale in (3.0, 5.0, 8.0):
 
 print('\n=== E 把 tanh 换成 relu（同一尺度）===')
 for fn in ('tanh', 'relu'):
-    print(f'  {fn}: 收缩 0.8 → {grad_through_time("chain", 0.8, 40, fn=fn):.3e}｜'
-          f'放大 1.1 → {grad_through_time("chain", 1.1, 40, fn=fn):.3e}｜'
-          f'加法 0.8 → {grad_through_time("add", 0.8, 40, fn=fn):.4f}')
+    print(f'  {fn}: scale=0.8 → {grad_through_time("chain", 0.8, 40, fn=fn):.3e}｜'
+          f'scale=1.1 → {grad_through_time("chain", 1.1, 40, fn=fn):.3e}｜'
+          f'残差 scale=0.8 → {grad_through_time("add", 0.8, 40, fn=fn):.4f}')
 
 print('\n=== F 真实 nn.RNN 的隐状态会不会饱和（tanh 输出贴 ±1 的比例）===')
 torch.manual_seed(0)

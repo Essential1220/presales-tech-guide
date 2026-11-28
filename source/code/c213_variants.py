@@ -61,7 +61,7 @@ from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 p = PCA(n_components=2).fit(X)
 print(f"  4 点例：sklearn explained_variance_={np.round(p.explained_variance_, 4)} "
-      f"（手写 {np.round(vals, 4)}）")
+      f"（n−1 口径）；手写={np.round(vals, 4)}（n 口径），比值={np.round(p.explained_variance_ / vals, 4)}")
 print(f"  sklearn components_={np.round(p.components_, 3).tolist()}")
 pi = PCA().fit(StandardScaler().fit_transform(P))
 print(f"  五人标准化后 PCA 解释方差比 = {np.round(pi.explained_variance_ratio_ * 100, 1)} "
@@ -83,7 +83,7 @@ print(f"  {'方向':<6}{'特征值':>10}{'贡献率':>10}{'累计':>10}{'能不�
 for i in range(4):
     print(f"  PC{i + 1:<3}{pi2.explained_variance_[i]:>10.4f}{ev[i]:>9.2f}%{np.cumsum(ev)[i]:>9.2f}%"
           f"{'留下' if np.cumsum(ev)[i] <= 95.9 else '可扔':>10}")
-print(f"  特征值之和 = {pi2.explained_variance_.sum():.4f}（标准化后每列方差 1，四个方向加起来 = 4）")
+print(f"  特征值之和 = {pi2.explained_variance_.sum():.4f}（n−1 口径；标准化列按 n 计算方差为 1，故总和为 4×150/149）")
 
 print("\n== 换个数自己走一遍用：只留 1 维/2 维损失多少 ==")
 for k in (1, 2, 3):
@@ -97,8 +97,8 @@ print("\n" + "=" * 60)
 print("④ 改哪会坏：量纲、异常值、中心化")
 print("=" * 60)
 raw = np.array([[160, 90, 55], [170, 95, 65], [180, 100, 80], [150, 85, 45], [175, 98, 72]], float)
-for nm, M in (("米/厘米/公斤混用（身高改厘米）", np.column_stack([raw[:, 0] * 100, raw[:, 1], raw[:, 2]])),
-              ("原样（米公斤：身高 1.6~1.8）", np.column_stack([raw[:, 0] / 100, raw[:, 1], raw[:, 2]]))):
+for nm, M in (("身高从厘米改为米", np.column_stack([raw[:, 0] / 100, raw[:, 1], raw[:, 2]])),
+              ("身高从厘米再放大 100 倍", np.column_stack([raw[:, 0] * 100, raw[:, 1], raw[:, 2]]))):
     vv = np.linalg.eigvalsh((M - M.mean(0)).T @ (M - M.mean(0)) / (len(M) - 1))
     vv = vv[::-1]
     print(f"  {nm}: 特征值 {np.round(vv, 4)}  第一主成分贡献率 {vv[0] / vv.sum() * 100:.1f}%")
@@ -117,26 +117,27 @@ print("\n== 中心化前后：3 个点全在 (100, 1~2) ==")
 print(f"  不中心化协方差(二阶矩) = {np.round(C_raw, 2).tolist()}  最大特征值 {np.linalg.eigvalsh(C_raw)[::-1][0]:.1f}")
 print(f"  中心化后协方差 = {np.round(C_cen, 4).tolist()}  最大特征值 {np.linalg.eigvalsh(C_cen)[::-1][0]:.4f}")
 
-print("\n== 分米还是厘米？坐高列改成米 ==")
+print("\n== 坐高从厘米改为米 ==")
 mm = np.column_stack([raw[:, 0], raw[:, 1] / 100, raw[:, 2]])
 vv = np.linalg.eigvalsh((mm - mm.mean(0)).T @ (mm - mm.mean(0)) / 4)[::-1]
 print(f"  坐高用米：特征值 {np.round(vv, 4)}，PC1 贡献率 {vv[0] / vv.sum() * 100:.1f}%（原样是 {vals2[0] / vals2.sum() * 100:.1f}%）")
 
 print("\n" + "=" * 60)
-print("⑤ 树模型不吃 PCA / 线性模型吃共线性：同数据对照")
+print("⑤ 下游任务：同一 CV 划分比较原特征与折内 PCA")
 print("=" * 60)
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
-from sklearn.model_selection import cross_val_score
-Xf = StandardScaler().fit_transform(iris.data)
-Xp = PCA(n_components=2).fit_transform(Xf)
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.pipeline import make_pipeline
 y = iris.target
-for nm, A in (("4 维原特征", Xf), ("2 维 PCA 后", Xp)):
-    lr = cross_val_score(LogisticRegression(max_iter=2000), A, y, cv=5).mean()
-    dt = cross_val_score(DecisionTreeClassifier(max_depth=4, random_state=0), A, y, cv=5).mean()
-    print(f"  {nm}: 逻辑回归={lr:.4f}  决策树={dt:.4f}")
+cv = StratifiedKFold(5, shuffle=True, random_state=0)
+for nm, model in (("逻辑回归", LogisticRegression(max_iter=2000)),
+                  ("决策树", DecisionTreeClassifier(max_depth=4, random_state=0))):
+    raw_scores = cross_val_score(make_pipeline(StandardScaler(), model), iris.data, y, cv=cv)
+    pca_scores = cross_val_score(make_pipeline(StandardScaler(), PCA(n_components=2), model), iris.data, y, cv=cv)
+    print(f"  {nm}: 4 维原特征={raw_scores.mean():.4f}  折内 PCA 2 维={pca_scores.mean():.4f}")
 
-print("\n== 高度共线时线性模型系数有多疯 ==")
+print("\n== 高度共线时：完全共线可不唯一，近似共线会不稳定 ==")
 b = np.array([0.624, 0.316, 0.715])
 x1 = np.random.default_rng(0).normal(0, 1, 300)
 e1 = np.random.default_rng(1).normal(0, 0.01, 300)
@@ -144,6 +145,10 @@ e2 = np.random.default_rng(2).normal(0, 0.01, 300)
 Xc2 = np.column_stack([x1 + e1, x1 + e2])
 yc = 3.0 * x1
 w = np.linalg.lstsq(np.column_stack([Xc2, np.ones(300)]), yc, rcond=None)[0]
-print(f"  两个几乎相同的列，真系数应各 1.5，拟合出来 = {np.round(w[:2], 3)}（和={w[0] + w[1]:.3f}）")
+design = np.column_stack([Xc2, np.ones(300)])
+print("  完全共线时：若两列都等于 x1，只能确定两个系数之和为 3；各 1.5 只是无穷多组解之一。")
+print(f"  本例加入独立噪声后，设计矩阵秩={np.linalg.matrix_rank(design)}/3，满列秩，OLS 解唯一；"
+      f"条件数={np.linalg.cond(design):.1f}，近似共线会使单个系数对数据扰动不稳定，估计方差变大。")
+print(f"  本次拟合系数 = {np.round(w[:2], 3)}（和={w[0] + w[1]:.3f}）；唯一不等于估计稳定。")
 print(f"  换成 PCA 后的第一主成分单变量回归：斜率 = "
-      f"{np.linalg.lstsq(PCA(1).fit_transform(Xc2), yc, rcond=None)[0][0]:.3f}（稳定）")
+      f"{np.linalg.lstsq(PCA(1).fit_transform(Xc2), yc, rcond=None)[0][0]:.3f}（新坐标斜率，不含原特征因果含义）")

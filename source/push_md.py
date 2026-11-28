@@ -16,18 +16,11 @@ if not keys:
 
 
 def find_md(key):
-    if key == "导读":
-        return os.path.join("md", "目录", "导读.md")
-    if key == "冲刺":
-        return os.path.join("md", "目录", "面试冲刺.md")
-    if key == "速记":
-        return os.path.join("md", "目录", "面试冲刺-速记卡.md")
-    if key == "工具":
-        return os.path.join("md", "目录", "阅读工具.md")
+    for front_key, relative_path in g["FRONT_SECTIONS"].values():
+        if key == front_key:
+            return os.path.join("md", *relative_path)
     if key == "第一篇":
         return os.path.join("md", "目录", "第一篇导读.md")
-    if key == "来源":
-        return os.path.join("md", "目录", "来源与边界.md")
     for cand in (os.path.join("md", key.split(".")[0], key + ".md"), os.path.join("md", key + ".md")):
         if os.path.exists(cand):
             return cand
@@ -80,13 +73,15 @@ s = open(BOOK, encoding="utf-8").read()
 for key in keys:
     if key == "第一篇":
         a = s.find("<h1 id='第一篇人工智能基础篇'>")
-        b = s.find("<h2 id='11-人工智能的发展历程'>", a)
+        first_h2 = re.compile(r"<h2\b").search(s, a) if a >= 0 else None
+        b = first_h2.start() if first_h2 else -1
         if a < 0 or b < 0:
             sys.exit("未找到第一篇导读边界")
-        old = s[a:b]
+        content_start = s.find("</h1>", a) + 5
+        old = s[content_start:b]
         new = g["md_to_html"](open(find_md(key), encoding="utf-8").read())
         if WRITE:
-            s = s[:a] + new + s[b:]
+            s = s[:content_start] + new + s[b:]
         print("第一篇导读：%d 字 → %d 字" % (len(old), len(new)))
         continue
     if key == "附录":
@@ -110,36 +105,29 @@ for key in keys:
         if WRITE:
             s = s[:a] + new + s[b:]
         continue
-    hs = [(m.start(), re.sub(r"<[^>]+>", "", m.group(2)).strip())
-          for m in re.finditer(r"<h2 id='([^']*)'>(.*?)</h2>", s, re.S)] + [(len(s), None)]
-    hit = [i for i, (p, t) in enumerate(hs) if t and
-           (t == key or t.startswith(key + " ") or
-            (key == "导读" and t.startswith("怎么读这本书：")) or
-            (key == "冲刺" and t.startswith("面试冲刺：")) or
-            (key == "速记" and t.startswith("面试冲刺速记卡")) or
-            (key == "工具" and t.startswith("阅读工具与术语速查")) or
-            (key == "来源" and t.startswith("内容来源与边界")))]
-    if key == "导读" and hit:
-        hit = hit[:1]
+    hs = [(m.start(), re.sub(r"<[^>]+>", "", m.group(2)).strip(), m.group(1))
+          for m in re.finditer(r"<h2 id='([^']*)'>(.*?)</h2>", s, re.S)] + [(len(s), None, None)]
+    anchor = next((hid for hid, (front_key, _) in g["FRONT_SECTIONS"].items()
+                   if front_key == key), None)
+    hit = [i for i, (p, t, hid) in enumerate(hs) if t and
+           ((hid == anchor) if anchor else
+            (t == key or t.startswith(key + " ") or
+             (key == "工具" and t.startswith("阅读工具与术语速查"))))]
     if len(hit) != 1:
         sys.exit("%s 在书里定位到 %d 个 h2" % (key, len(hit)))
     i = hit[0]
-    a, b = hs[i][0], hs[i + 1][0]
+    a = hs[i][0]
+    b = g["section_end"](s, a, hs[i + 1][0])
     if key == "导读":
         next_section = s.find("<h2 id='d0-sprint'>", a)
         if next_section < 0:
             sys.exit("未找到面试路线标题，停止推送导读")
         b = next_section
     if key == "工具":
-        appendix = s.find("<h1 id='附录高频题索引'>", a, b)
+        appendix = s.find("<h1 id='附录高频题索引'>", a)
         if appendix < 0:
             sys.exit("未找到附录边界，停止推送阅读工具")
         b = appendix
-    if key == "来源":
-        first_chapter = s.find("<h1 id='第一篇人工智能基础篇'>", a, b)
-        if first_chapter < 0:
-            sys.exit("未找到第一篇边界，停止推送来源说明")
-        b = first_chapter
     old = s[a:b]
     md = open(find_md(key), encoding="utf-8").read()
     new = g["md_to_html"](md)

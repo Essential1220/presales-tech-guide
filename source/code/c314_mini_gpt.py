@@ -1,7 +1,7 @@
 import torch
 from torch import nn
 
-D, NUM_LAYERS, MAX_LEN = 32, 2, 32     # 袖珍版；真实 GPT 是 768 维 × 96 层
+D, NUM_LAYERS, MAX_LEN = 32, 2, 32
 
 class CausalSelfAttention(nn.Module):
     def __init__(self):
@@ -58,5 +58,3 @@ def generate_poem(model, prompt="", temperature=0.8, top_k=20):
     return "".join(out)
 
 print(generate_poem(model, prompt="白日"))
-# 现代三件套换上去就是 GPT-4 级架构的方向：RoPE 旋转位置编码、
-# RMSNorm 归一化、SwiGLU 激活——对照 mini_gpt_modern.ipynb 看差异

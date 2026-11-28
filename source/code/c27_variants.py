@@ -56,15 +56,16 @@ for M in (1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000):
 
 print()
 print("=" * 64)
-print("③ 评委相关时 1/M 失效：方差 = (1/M) + (1 − 1/M)·ρ")
+print("③ 等相关且等方差：每项方差 1，共同项标准差 √ρ，独立项标准差 √(1−ρ)")
+print("   平均方差 = 1/M + (1 − 1/M)·ρ")
 print("=" * 64)
 
 
 def corr_var(rho, M, trials=3000):
     tot = []
     for _ in range(trials):
-        common = r2.normal(0, 1)
-        es = [rho * common + np.sqrt(max(1 - rho ** 2, 0)) * r2.normal(0, 1) for _ in range(M)]
+        common = r2.normal(0, np.sqrt(rho))
+        es = [common + np.sqrt(max(1 - rho, 0)) * r2.normal(0, 1) for _ in range(M)]
         tot.append(np.mean(es))
     return np.var(tot)
 

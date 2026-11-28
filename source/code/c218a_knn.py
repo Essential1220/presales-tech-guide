@@ -61,6 +61,7 @@ print('   → 一列跟答案毫无关系的数据，因为数值大，就占走
 print('     等于把前两列真正有用的信息抹平了。标准化不改变谁有用谁没用，只是把权重还给它们。')
 
 print('\n③ k 怎么选：两个月牙（边界是弯的），扫 k 看测试准确率')
+print('   这里在测试集上扫描，只作探索；正式选 k 应使用验证集或交叉验证。')
 Xm, ym = make_moons(n_samples=800, noise=0.15, random_state=3)
 Xtr2, Xte2, ytr2, yte2 = train_test_split(Xm, ym, test_size=0.35, random_state=0, stratify=ym)
 near = np.argsort(np.sqrt(((Xte2[:, None, :] - Xtr2[None, :, :]) ** 2).sum(-1)), axis=1)
@@ -71,6 +72,5 @@ for k in (1, 3, 5, 7, 11, 15, 25, 51, 101, 201):
 print('   ' + '  '.join(f'k={k}:{a:.3f}' for k, a in res))
 best = max(res, key=lambda t: t[1])
 print(f'   最优 k = {best[0]}（{best[1]:.3f}）；k=1 只有 {res[0][1]:.3f}，k=201 掉到 {res[-1][1]:.3f}')
-print('   → k=1 时每个训练点自己就是自己的近邻，等于把训练集原样背下来，测试必然更差；')
-print('     k 大到 201（占训练点的一半）时，弯曲的边界被平均成一刀切，欠拟合。')
-print('     两头都差、中间有峰值——所以 k 要靠交叉验证找（2.10），不能凭手感。')
+print('   → 本例 k=1 的测试准确率低于 k=5，但不是普遍定律；k=201 时预测更平滑，也可能欠拟合。')
+print('     正式选 k 应使用验证集或交叉验证，不能把这张测试扫描当独立验收。')

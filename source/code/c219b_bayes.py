@@ -1,6 +1,6 @@
 # 2.19-B 贝叶斯优化的最小可跑版：高斯过程当"地图"，UCB 决定下一步试哪
-# 口径：目标是真的——两个超参代进 SGD 逻辑回归跑交叉验证取准确率；每次评估换一批折叠划分，
-# 所以同一点两次评估会给出略有出入的分（真实项目里这份噪声来自数据划分、随机种子、早停点）。
+# 口径：目标是真的——两个超参代进 SGD 逻辑回归跑固定 3 折交叉验证取准确率。
+# 两种搜索使用同一组折与随机种子，避免把评估噪声误当成搜索收益。
 import time
 import warnings
 import numpy as np
@@ -9,10 +9,11 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.linear_model import SGDClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import ConstantKernel, RBF, WhiteKernel
 
-warnings.filterwarnings("ignore")   # 学习率太小时 max_iter 内不收敛，sklearn 每次都警告；正文说明，这里不刷屏
+warnings.filterwarnings("ignore", category=ConvergenceWarning)
 
 X, y = make_classification(n_samples=600, n_features=40, n_informative=6,
                            n_redundant=4, flip_y=0.04, class_sep=0.8,
@@ -26,7 +27,7 @@ def val_acc(eta, alpha):
     """把候选超参代进模型，返回交叉验证准确率——这就是被优化的真实目标"""
     global n_calls
     n_calls += 1
-    folds = StratifiedKFold(3, shuffle=True, random_state=n_calls).split(X, y)
+    folds = list(StratifiedKFold(3, shuffle=True, random_state=0).split(X, y))
     accs = []
     for tr, te in folds:
         m = make_pipeline(StandardScaler(),
@@ -41,7 +42,7 @@ def val_acc(eta, alpha):
 t0 = time.perf_counter()
 BUDGET, REPS = 20, 8
 print(f"搜索空间：eta0 ∈ [1e-6, 1e-1] × alpha ∈ [1e-6, 1e-1]（两条都是对数轴）")
-print(f"全网格按每轴 8 档算是 8×8 = 64 个点；本次预算 {BUDGET} 次评估\n")
+print(f"固定 3 折交叉验证；全网格按每轴 8 档算是 8×8 = 64 个点；本次预算 {BUDGET} 次评估\n")
 
 
 def penalize_repeat(cand, ucb, tried, gap=0.35):
@@ -63,10 +64,10 @@ def bayes_search(seed):
            for _ in range(2)]                                # 随机点 2 个打底
     ys = [val_acc(*p) for p in pts]
     while len(pts) < BUDGET:
+        # 固定折后没有重复评估噪声；WhiteKernel 仅作微小数值稳定项。
         gp = GaussianProcessRegressor(
-            kernel=ConstantKernel(1.0) * RBF(1.0) + WhiteKernel(1e-2),
+            kernel=ConstantKernel(1.0) * RBF(1.0) + WhiteKernel(1e-6),
             normalize_y=True, alpha=1e-8, random_state=0)
-            # WhiteKernel 那一项就是在建模"同一个点两次评估也对不上"的噪声
         gp.fit(np.log10(pts), ys)
         cand = np.array([(10 ** e, 10 ** a) for e in np.linspace(LO_E, HI_E, 30)
                          for a in np.linspace(LO_A, HI_A, 30)])           # 面切成 900 个候选点
@@ -100,7 +101,7 @@ r = np.random.default_rng(500)
 pts = [(10 ** r.uniform(LO_E, HI_E), 10 ** r.uniform(LO_A, HI_A)) for _ in range(2)]
 ys = [val_acc(*p) for p in pts]
 while len(pts) < 12:                     # 只演示前 12 步，看趋势够用
-    gp = GaussianProcessRegressor(kernel=ConstantKernel(1.0) * RBF(1.0) + WhiteKernel(1e-2),
+    gp = GaussianProcessRegressor(kernel=ConstantKernel(1.0) * RBF(1.0) + WhiteKernel(1e-6),
                                  normalize_y=True, alpha=1e-8, random_state=0)
     gp.fit(np.log10(pts), ys)
     cand = np.array([(10 ** e, 10 ** a) for e in np.linspace(LO_E, HI_E, 30)

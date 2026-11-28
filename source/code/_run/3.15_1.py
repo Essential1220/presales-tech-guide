@@ -29,4 +29,7 @@ for _ in range(5000):
     gh = np.outer(g, W2) * (1 - h ** 2)        # 链式法则回传到隐藏层
     W2 -= 1.0 * h.T @ g;  b2 -= 1.0 * g.sum()
     W1 -= 1.0 * X.T @ gh; b1 -= 1.0 * gh.sum(0)
+a = X @ W1 + b1
+h = np.tanh(a)
+p = sig(h @ W2 + b2)
 print("两层网络 + 原始特征:", np.mean((p > 0.5) == y))

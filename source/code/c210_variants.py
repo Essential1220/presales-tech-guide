@@ -92,6 +92,7 @@ sk_rand = [int(y20[va].sum()) for _, va in KFold(5).split(y20)]
 sk_str = [int(y20[va].sum()) for _, va in StratifiedKFold(5).split(np.zeros(20), y20)]
 print(f"  sklearn KFold 每折正例（顺序切，不打乱）= {sk_rand}")
 print(f"  sklearn StratifiedKFold 每折正例 = {sk_str}")
+print("  4 个正例分到 5 折，总有一折没有正例；分层不能补出更多独立正例。")
 g = np.random.default_rng(0)
 wr = []
 for s in range(200):
@@ -108,7 +109,8 @@ for tr, va in tss.split(np.arange(12)):
 
 print("\n== cross_validate 一行拿训练/测试两套分 ==")
 lr = LinearRegression()
-sc = cross_validate(lr, X, y, cv=5, scoring='neg_mean_squared_error', return_train_score=True)
+cv_splits = [(np.concatenate([folds[i] for i in range(5) if i != k]), folds[k]) for k in range(5)]
+sc = cross_validate(lr, X, y, cv=cv_splits, scoring='neg_mean_squared_error', return_train_score=True)
 tr_r = np.sqrt(-sc['train_score'])
 te_r = np.sqrt(-sc['test_score'])
 print(f"  线性回归：训练 RMSE={tr_r.mean():.4f} 测试 RMSE={te_r.mean():.4f} "
@@ -129,28 +131,30 @@ yl[:20] = 1
 Xtr, Xte, ytr, yte = train_test_split(Xl, yl, test_size=120, random_state=0, stratify=yl)
 
 
-def score(pipe_fit_all, use_leaky):
+def score(use_leaky):
     if use_leaky:
         from sklearn.preprocessing import StandardScaler as SS
-        s = SS().fit(Xl)                       # 在全体数据上 fit —— 泄漏
+        s = SS().fit(Xl)
         Xt, Xe = s.transform(Xtr), s.transform(Xte)
         m = LinearRegression().fit(Xt, ytr)
         return m.score(Xe, yte)
     p = make_pipeline(StandardScaler(), LinearRegression())
-    p.fit(Xtr, ytr)                            # 只在训练集 fit
+    p.fit(Xtr, ytr)
     return p.score(Xte, yte)
 
 
-print(f"  错误做法（先对全部数据标准化）测试 R² = {score(0, True):.4f}")
-print(f"  正确做法（Pipeline，只在训练集 fit）测试 R² = {score(0, False):.4f}")
+print(f"  全量 fit（泄漏）测试 R² = {score(True):.4f}")
+print(f"  训练侧 fit（Pipeline）测试 R² = {score(False):.4f}")
+print("  同一测试变换下，线性回归加截距时，正仿射缩放不改变预测；本例分数相同不代表泄漏无害。")
 
 # 特征筛选泄漏
 from sklearn.feature_selection import SelectKBest
 f_sel_leak = SelectKBest(k=2).fit(Xl, yl)
+from sklearn.metrics import r2_score
 p2 = make_pipeline(StandardScaler(), SelectKBest(k=2), LinearRegression())
 p2.fit(Xtr, ytr)
 m_leak = LinearRegression().fit(f_sel_leak.transform(Xtr), ytr)
 print(f"  用全体数据挑特征再训练：测试 R² = {m_leak.score(f_sel_leak.transform(Xte), yte):.4f}")
-from sklearn.metrics import r2_score
 pred = p2.predict(Xte)
 print(f"  锁进 Pipeline 后：测试 R² = {r2_score(yte, pred):.4f}")
+print("  本例全局与折内筛选碰巧选中同一列，所以得分相同；不能把同分当作泄漏可接受。")

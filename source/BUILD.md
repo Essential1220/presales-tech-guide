@@ -1,51 +1,42 @@
-# 成书构建说明（模板驱动）
+# 成书构建说明
 
-正本链路：
+主书为第一至十一篇，共 111 个编号小节。第十二至二十二篇及旧附录保留源稿，但不进入成书、目录或搜索。内容取舍以已确认的核心学习范围为准，不通过删除失败测试来代替验证。
 
-```
-md/**.md  +  shell/head.html  +  shell/tail.html
-                 │
-                 ▼
-          build_html.py
-                 │
-                 ▼
-   售前技术指南.build.html ──复制──▶ 仓库根目录 index.html
-```
+## 构建与检查
 
-## 命令
+在本目录运行：
 
 ```bash
-python build_html.py && \
-python validate_book.py 售前技术指南.build.html && \
-python check_svg.py && \
-cp 售前技术指南.build.html ../index.html && \
-python verify_build.py && \
-python check_md2.py
+python -B build_html.py --write
+python -B verify_build.py
+python -B validate_book.py
+python -B check_svg.py
+python -B check_md2.py
+python -B check_browser.py
+python -B -m unittest discover -p 'test_*.py'
 ```
 
-`build_html.py --write` 仍保留桌面书面模式，并会自动生成 `.bak-legacy`；日常维护 GitHub Pages 时不需要用它。单文件分发单独执行 `python build_html.py --embed`，缺图会直接失败，不再读取桌面目录。
+`build_html.py` 从十一篇篇首与正文标题生成目录，生成 `售前技术指南.build.html`；`--write` 同步仓库根目录 `index.html`，不提交或推送。`--embed` 可生成内嵌图片版。正式发布另需浏览器验证。
 
-## 三条规矩
+构建会内嵌 MathJax 3.2.2 的完整 SVG 渲染器与 Apache-2.0 许可证，公式显示不依赖运行时外网。固定资源为 `shell/mathjax-3.2.2-tex-svg-full.js`，许可证为 `shell/mathjax-LICENSE.txt`；前者 SHA-256 为 `a4354ff94fd868aea0cc6eaaa79a57fda0588646fc46ee3700a349ee0a11cbe6`。更新资源后须重新核对来源、许可、块公式往返及离线浏览器结果。
 
-1. **改 UI 只改模板**：`shell/head.html`（CSS + 侧栏脚本）与 `shell/tail.html`（阅读进度 / 徽标 / `read-enhance`）。`index.html` 是产物，直接改会在下次构建时丢失。
-2. **来源边界写进正文**：`md/目录/来源与边界.md` 是固定前置单元；参考第三方资料时只写链接和原创摘要，不转载原文。
-3. **锚点与编号不动**：目录、跳转、复现都依赖 `{#id}`。新增节先更新 `md/目录/目录.md`，再更新 `md/INDEX.md`。
-4. **正文不内嵌代码**：公式、手算、选型表和 SVG 保留；Python、Bash、JSON、YAML、SQL、命令、配置和运行输出不进正文，可选脚本放 `source/code/`。
+## 正本与范围
 
-## 目录约定
-
-| 路径 | 作用 |
+| 路径 | 职责 |
 | --- | --- |
-| `md/目录/目录.md` | 目录（TOC） |
-| `md/目录/导读.md` | 阅读路线与环境说明 |
-| `md/目录/第一篇导读.md` | 第一篇 h1 与篇导读 |
-| `md/目录/面试冲刺.md` | 两周冲刺与一个月稳妥的一页日程 |
-| `md/目录/面试冲刺-速记卡.md` | 16 句判断、口述稿与追问题库 |
-| `md/目录/来源与边界.md` | 来源分层与 19 篇定位 |
-| `md/目录/阅读工具.md` | 环境、排错、量级与术语速查 |
-| `md/目录/附录导读.md` | 附录 h1 + 引言 |
-| `md/<篇号>/<节号>.md` | 正文 171 节；全书共 186 个 h2 单元 |
-| `md/<题组>/<题组>.md` | 附录 9 个题组（idx-1..9） |
-| `shell/head.html` | 书面开头到 `<div id='write'>` |
-| `shell/tail.html` | 尾部脚本到 `</body></html>` |
-| `images/` | 16 张图的源文件（仓库与桌面各一份） |
+| `md/1/` 至 `md/11/` | 111 节核心正文 |
+| `md/篇首/01_*.md` 至 `11_*.md` | 十一篇篇首；旧锚点保留用于引用 |
+| `md/目录/目录.md` | 构建时从实际标题生成，不手工维护重复标题 |
+| `md/目录/导读.md` | 学习主线与公开课入口 |
+| `md/目录/面试冲刺.md` | 文件名保留，内容已改为概念速查 |
+| `md/目录/阅读工具.md` | 环境、诊断与术语 |
+| `md/INDEX.md` | 从构建产物生成的清单，不替代内容验收 |
+| `shell/head.html`、`shell/tail.html` | 样式与阅读交互模板 |
+| `code/` | 对应正文链接的脚本；历史文件名不代表当前节号 |
+| `md/12/` 至 `md/22/`、旧题组 | 保留资料，不在当前主书中发布 |
+
+## 修改约束
+
+修改正文应编辑 Markdown，不直接编辑成书。保留当前核心正文的锚点和原图；代码与命令按教学需要保留完整内容，长实现通过配套文件链接提供。中文采用 UTF-8。来源写入对应章节，区分原论文、官方接口与教学假设；不把配置预览、离线测试或历史记录写成真实模型训练结果。
+
+构建检查分别覆盖结构、目录标题、内部链接、正文一致性与图形语法。数值测试只证明各自契约，浏览器测试只证明已走过的交互；它们都不替代逐节主审、来源核对或真实训练验收。

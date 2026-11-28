@@ -53,7 +53,7 @@ for util in (1.0, 0.6, 0.3, 0.15):
 print('\n【改哪会坏 3】吞吐公式把输出 token 数写成输入 token 数（320 → 1800）')
 cap_bad = cap_of(out_tok=IN_TOK)
 print(f'  正确单卡容量 {cap:,.0f} 请求/月｜写成 1800 token {cap_bad:,.0f} 请求/月'
-      f'｜虚高 {cap / cap_bad:.1f} 倍')
+      f'｜低估为原容量的 1/{cap / cap_bad:.3f}')
 req, n = breakeven(0.6, cap)
 reqb, nb = breakeven(0.6, cap_bad)
 print(f'  利用率 60% 盈亏平衡：正确 {req:,.0f} 请求｜坏写法 {reqb:,.0f} 请求'

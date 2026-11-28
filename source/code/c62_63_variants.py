@@ -1,78 +1,80 @@
 # -*- coding: utf-8 -*-
-"""6.2 / 6.3 代码块复跑 + 变体：检索得分、top-k、混合检索权重、RRF 的 k 值。"""
-import numpy as np, re, io, sys
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+"""6.2 / 6.3 离线词频 toy 变体；无网络、无生成模型、不重绑 stdout。"""
+import importlib.util
+from pathlib import Path
 
-docs = [
-    "退款须在购买后 7 天内申请，超期需走人工审核。",
-    "企业版支持私有化部署，最低 32GB 显存起步。",
-    "发票可在控制台自助开具，专票需提供税号。",
-]
-question = "买了 10 天还能退款吗"
-tok = lambda s: re.findall(r"[一-鿿]|[a-zA-Z0-9]+", s)
-vocab = list({w for s in docs + [question] for w in tok(s)})
-vec = lambda s: np.array([s.count(w) for w in vocab], dtype=float)
-q, V = vec(question), np.array([vec(c) for c in docs])
-scores = (V @ q) / (np.linalg.norm(V, axis=1) * np.linalg.norm(q) + 1e-9)
-
-print('=== 6.2 A 正文口径复跑 ===')
-print('   检索得分:', scores.round(2).tolist(), '→ 排序:', np.argsort(-scores).tolist())
-print(f'   top1 命中: {docs[int(scores.argmax())]}')
-print('\n=== 6.2 B 换个数：换一个"文档里没答案"的问题，得分会怎样 ===')
-for qq in ("买了 10 天还能退款吗", "企业版多少钱", "发票抬头能改吗", "今天天气怎么样"):
-    vq = vec(qq)
-    s = (V @ vq) / (np.linalg.norm(V, axis=1) * np.linalg.norm(vq) + 1e-9)
-    print(f'   「{qq}」最高分 {s.max():.3f}｜命中 {docs[int(s.argmax())][:12]}…'
-          f'｜{qq} 里的字符有几个出现在全部文档中: {len(set(qq) & set("".join(docs)))}/{len(set(qq))}')
-
-print('\n=== 6.2 C 改哪会坏：词表变了，向量就对不上（检索前 vs 检索后建表）===')
-v_before = vec(docs[0])
-vocab = list({w for w in tok(docs[2])})            # 只按第三条重建词表
-v_after = vec(docs[0])
-print(f'   重建词表后维度 {len(v_before)} → {len(v_after)}；'
-      f'若此时还拿旧的 query 向量算点积 → 形状 {v_after.shape} vs query 会广播报错或错位')
-
-# ---------- 6.3 ----------
-docs2 = ["发票可在控制台自助开具", "退款 7 天内申请", "专票需提供税号", "发票抬头可修改"]
-q2 = "怎么开发票"
+import numpy as np
 
 
-def kw_score(qs, d):
-    return sum(1.0 for w in qs if w in d) / (len(qs) + 1e-9)
+def safe_normalize(scores):
+    """非负检索分数按最大值归一化；空数组、全零不做除法。"""
+    scores = np.asarray(scores, dtype=float)
+    maximum = scores.max() if scores.size else 0.0
+    return scores / maximum if maximum > 0 else np.zeros_like(scores)
 
 
-kw = np.array([kw_score(q2, d) for d in docs2])
-vocab2 = list({c for s in docs2 + [q2] for c in s})
-vec2 = lambda s: np.array([s.count(c) for c in vocab2], dtype=float)
-V2, vq2 = np.array([vec2(d) for d in docs2]), vec2(q2)
-sem = (V2 @ vq2) / (np.linalg.norm(V2, axis=1) * np.linalg.norm(vq2) + 1e-9)
+def _load_example(filename):
+    path = Path(__file__).resolve().parent / '_run' / filename
+    spec = importlib.util.spec_from_file_location('rag_example', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-def rrf(rank_list, k=60):
-    total = np.zeros(len(docs2))
-    for ranks in rank_list:
-        for rank, idx in enumerate(ranks):
-            total[idx] += 1 / (k + rank + 1)
-    return total
+def main():
+    simple = _load_example('6.2_1.py')
+    fusion = _load_example('6.3_1.py')
+    print('离线词频 toy 变体：没有调用生成模型；两路均为字面信号，不是 BM25 或语义检索。')
+    print('\n=== 6.2 A 精确 token 计数、固定文档词表 ===')
+    for top_k in (1, 2):
+        scores, top = simple.retrieve(simple.docs, simple.question, top_k=top_k)
+        print(f'   TopK={top_k}｜得分 {scores.round(3).tolist()}｜命中 ID {top}')
+
+    print('\n=== 6.2 B 换查询：正分不是答案存在性判定 ===')
+    for query in (simple.question, '企业版多少钱', '发票抬头能改吗', '今天天气怎么样', '火星氧气', ''):
+        scores, top = simple.retrieve(simple.docs, query)
+        maximum = float(scores.max()) if scores.size else 0.0
+        print(f'   「{query}」最高分 {maximum:.3f}｜命中 ID {top}'
+              + ('｜无正分候选' if not top else '｜仅词面相似，仍需核对证据'))
+    print('   “今天天气怎么样”可因“天”字误命中退款条款，不能把正分当作答案。')
+
+    print('\n=== 6.2 C 词表错位：文档与查询必须共用同一张词表 ===')
+    before = simple.build_vocab(simple.docs)
+    after = simple.build_vocab([simple.docs[2]])
+    old_query = simple.vec(simple.question, before)
+    new_document = simple.vec(simple.docs[0], after)
+    print(f'   词表维度 {len(before)} → {len(after)}；向量形状 {old_query.shape} vs {new_document.shape}')
+    try:
+        new_document @ old_query
+    except ValueError:
+        print('   实际点积触发 ValueError：维度不匹配；即使维度相同，词序错位也会算错。')
+
+    print('\n=== 6.3 A 字面覆盖率 + 词频余弦，先排除零分再 RRF ===')
+    coverage, cosine, final, top = fusion.retrieve(fusion.docs, fusion.q, top_k=3, k=60)
+    ranks = [fusion.positive_ranks(coverage), fusion.positive_ranks(cosine)]
+    print('   字面覆盖率:', coverage.round(3).tolist(), '→ 正分排名', ranks[0])
+    print('   词频余弦  :', cosine.round(3).tolist(), '→ 正分排名', ranks[1])
+    for i in top:
+        print(f'   RRF 得分 {final[i]:.6f}  {fusion.docs[i]}')
+
+    print('\n=== 6.3 B rank 从 1 开始；RRF k 是平滑常量，不是返回条数 TopK ===')
+    for k in (1, 10, 60, 600):
+        scores = fusion.rrf(ranks, k=k)
+        print(f'   k={k}｜候选 ID/分数 {[(i, round(scores[i], 6)) for i in sorted(scores)]}')
+
+    print('\n=== 6.3 C 分数归一化相加也是一种策略，但要处理零分与尺度 ===')
+    summed = safe_normalize(coverage) + safe_normalize(cosine)
+    print('   本例安全归一化后相加:', summed.round(3).tolist())
+    # 真实反例：分子和分母都来自同一路全零分数，而非拿其他路最大值当分母。
+    zeros = np.zeros(4)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        broken = zeros / zeros.max()
+    print('   全零路最大值:', float(zeros.max()))
+    print('   真实 0/0 数值失败:', broken.tolist())
+    print('   安全归一化:', safe_normalize(zeros).tolist())
+    print('   全零路正分排名:', fusion.positive_ranks(zeros), '→ RRF:', fusion.rrf([[]]))
+    print('   RRF 避免直接比较分值尺度，但不能把弱字面信号变成语义理解。')
 
 
-print('\n=== 6.3 A 正文口径复跑 ===')
-print('   关键词分:', kw.round(3).tolist(), '→ 排序', np.argsort(-kw).tolist())
-print('   语义分  :', sem.round(3).tolist(), '→ 排序', np.argsort(-sem).tolist())
-fin = rrf([np.argsort(-kw), np.argsort(-sem)])
-for i in np.argsort(-fin):
-    print(f'   RRF 得分 {fin[i]:.4f}  {docs2[i]}')
-
-print('\n=== 6.3 B 换个数：RRF 的 k 从 60 改到 1 / 10 / 600 ===')
-for k in (1, 10, 60, 600):
-    f = rrf([np.argsort(-kw), np.argsort(-sem)], k=k)
-    print(f'   k={k:<4} 第一名 {docs2[int(np.argmax(f))]}｜前二差 {np.sort(f)[-1] - np.sort(f)[-2]:.4f}'
-          f'｜四家得分 {np.round(f,4).tolist()}')
-
-print('\n=== 6.3 C 改哪会坏：把两路排名写成"分值直接相加" ===')
-naive = kw / kw.max() + sem / sem.max()
-print('   归一化后直接相加:', np.round(naive, 3).tolist(), '→ 第一名', docs2[int(np.argmax(naive))])
-print('   RRF 的结果      : 第一名', docs2[int(np.argmax(fin))], '｜两者一致吗:',
-      int(np.argmax(naive)) == int(np.argmax(fin)))
-print('   若某一路分值全 0（关键词完全没命中）：kw.max() =', float(kw.max()), '→ 除以它会得到',
-      np.round(np.zeros(4) / kw.max() if kw.max() else np.array([np.nan] * 4), 2).tolist())
+if __name__ == '__main__':
+    main()

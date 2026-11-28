@@ -102,6 +102,5 @@ for half in (1, 3):
     def cosx(a, b):
         a, b = vx[idx[a]], vx[idx[b]]
         return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
-    nz = int((np.maximum(p, 0) == 0).sum())
     print('[C 窗口±%d] 非零元素 %d 个｜悟空-行者 %.3f｜悟空-师傅 %.3f' % (
         half, int((np.maximum(p, 0) > 0).sum()), cosx('悟空', '行者'), cosx('悟空', '师傅')))

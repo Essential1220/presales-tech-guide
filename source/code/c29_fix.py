@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""2.9 补救手段的真实对照：必须分训练/测试，否则深树在训练集上满分毫无意义。"""
+"""2.9 补救手段的合成数据对照：分开训练与留出，但不提供独立验收成绩。"""
 import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
@@ -15,8 +15,9 @@ y[pos] = 1
 X[pos] += 1.1                       # 正例整体偏移一点，让规律存在但不轻松
 
 Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=1000, random_state=0, stratify=y)
-print(f"训练 {len(Xtr)} 条（正例 {int(ytr.sum())}），测试 {len(Xte)} 条（正例 {int(yte.sum())}，"
-      f"占 {yte.mean() * 100:.1f}%）——测试集保持真实比例")
+print(f"训练 {len(Xtr)} 条（正例 {int(ytr.sum())}），留出 {len(Xte)} 条（正例 {int(yte.sum())}，"
+      f"占 {yte.mean() * 100:.1f}%）——留出集保持合成数据的原始比例")
+print('无判正时精确率显示 0，采用 zero_division=0 约定；数学上该精确率未定义。')
 
 
 def rep(name, p):
@@ -50,9 +51,9 @@ pos_idx = np.where(ytr == 1)[0]
 neg_idx = np.where(ytr == 0)[0]
 for name, sel in (
         ("原样 1:99", np.arange(len(Xtr))),
-        ("过采样正例到 1:50（有放回补 30 条）",
+        ("过采样正例到 1:49.5（有放回补 30 条）",
          np.concatenate([np.arange(len(Xtr)), rng2.choice(pos_idx, 30, replace=True)])),
-        ("过采样正例到 1:1（整批复制 30 遍）", np.concatenate([np.arange(len(Xtr)), np.tile(pos_idx, 30)])),
+        ("过采样正例到约 1:3.19（整批额外复制 30 遍）", np.concatenate([np.arange(len(Xtr)), np.tile(pos_idx, 30)])),
         ("欠采样负例到 1:1", np.concatenate([pos_idx, rng2.choice(neg_idx, 30, replace=False)]))):
     rep(name, LogisticRegression(max_iter=3000).fit(Xtr[sel], ytr[sel]).predict(Xte))
 
@@ -71,12 +72,12 @@ for name, m in (("决策树 不限深", DecisionTreeClassifier(random_state=0)),
     prec = TP / (TP + FP) if TP + FP else 0.0
     rec = TP / (TP + FN) if TP + FN else 0.0
     f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
-    print(f"  {name:<26} 训练集准确率={tr_acc:.3f} → 测试 精确率={prec:.3f} 召回率={rec:.3f} F1={f1:.3f}")
+    print(f"  {name:<26} 训练集准确率={tr_acc:.3f} → 留出集 精确率={prec:.3f} 召回率={rec:.3f} F1={f1:.3f}")
 
 print("\n== 四、阈值移动对同一个模型意味着什么（用随机森林的分数）==")
 rf = RandomForestClassifier(n_estimators=300, random_state=0).fit(Xtr, ytr)
 s = rf.predict_proba(Xte)[:, 1]
-best = max(np.linspace(0.02, 0.98, 97), key=lambda t: (lambda pr: 0)(0) or 0)
+print('同一留出集反复比较模型与阈值，仅为留出集探索，不是独立验收分数；正式阈值应在验证集选择。')
 rows = []
 for t in (0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5):
     p = (s >= t).astype(int)
@@ -90,4 +91,4 @@ for t in (0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5):
     print(f"  阈值={t:<5} 判正 {int(p.sum()):>3} TP={TP:>2} FP={FP:>3} FN={FN:>2} "
           f"精确率={prec:.3f} 召回率={rec:.3f} F1={f1:.3f}")
 bf = max(rows, key=lambda r: r[7])
-print(f"  → F1 最高的阈值 = {bf[0]}，F1 = {bf[7]:.3f}（默认 0.5 那一档 F1 = {rows[-1][7]:.3f}）")
+print(f"  → 候选阈值中 F1 最高的阈值 = {bf[0]}，F1 = {bf[7]:.3f}（默认 0.5 那一档 F1 = {rows[-1][7]:.3f}）")

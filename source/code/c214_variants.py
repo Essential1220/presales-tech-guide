@@ -36,8 +36,7 @@ print("== ① 正文代码真实输出（lr=0.5）==")
 h, cuts, pred = boost(0.5)
 print("初始预测:", round(float(y.mean()), 3), " MSE:", round(h[0], 3))
 for i, (c, m) in enumerate(zip(cuts, h[1:]), 1):
-    _, th, lv, rv = fit_stump(np.full(6, 0.0)) if False else (0, c, 0, 0)
-    print(f"第{i}轮 切在 x={c}  MSE: {m}")
+    print(f"第{i}轮 切在 x={c}  MSE: {m:.4f}")
 print("每轮切点:", cuts)
 
 pred6 = np.array([0.0, 0.0, 2.5, 2.5, 6.0, 6.0])
@@ -77,7 +76,7 @@ def trial(make, ns=25):
         m = make().fit(X[sel], yreg[sel])
         ps.append(m.predict(X[te]))
     ps = np.array(ps)
-    return ps.mean(0), ps.std(0), np.mean((ps.mean(0) - yreg[te]) ** 2), np.mean(ps.std(0) ** 2)
+    return ps.mean(0), ps.std(0), np.mean((ps.mean(0) - signal[te]) ** 2), np.mean(ps.std(0) ** 2)
 
 
 for nm, make in (("单棵深树", lambda: DecisionTreeRegressor(random_state=0)),
@@ -86,7 +85,7 @@ for nm, make in (("单棵深树", lambda: DecisionTreeRegressor(random_state=0))
     mu, sd, bias2, var = trial(make)
     mse = np.mean((mu - yreg[te]) ** 2)
     print(f"  {nm:<12} 换 25 批子集：平均抖动 sd={sd.mean():.4f}  均值方案的测试 MSE={mse:.4f}"
-          f"  其中 偏差²={bias2:.4f} 方差={var:.4f}")
+          f"  对无噪声条件均值的偏差²={bias2:.4f} 有限 25 批的预测方差={var:.4f}")
 
 print("\n== ④ 袋外比例实测：抽 n 次有放回，进袋多少 ==")
 for n_ in (10, 100, 1000):
@@ -94,14 +93,15 @@ for n_ in (10, 100, 1000):
     for s in range(2000):
         g = np.random.default_rng(s)
         cnt.append(len(set(g.integers(0, n_, n_))) / n_)
-    print(f"  n={n_:>5}: 进袋比例均值={np.mean(cnt):.4f}  袋外={1 - np.mean(cnt):.4f}（理论 0.6321 / 0.3679）")
+    print(f"  n={n_:>5}: 进袋比例均值={np.mean(cnt):.4f}  袋外={1 - np.mean(cnt):.4f}"
+          f"（有限 n 理论 袋外/进袋 {(1 - 1 / n_) ** n_:.4f} / {1 - (1 - 1 / n_) ** n_:.4f}）")
 
 print("\n== ⑤ MDI 偏爱高基数列：加一列'流水号'看排名 ==")
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.inspection import permutation_importance
 from sklearn.datasets import load_iris
 iris = load_iris()
-Xid = np.column_stack([iris.data, np.arange(len(iris)) * 1.0])
+Xid = np.column_stack([iris.data, np.arange(iris.data.shape[0]) * 1.0])
 names = ["花萼长", "花萼宽", "花瓣长", "花瓣宽", "流水号"]
 rf = RandomForestClassifier(n_estimators=300, random_state=0).fit(Xid, iris.target)
 mdi = rf.feature_importances_
@@ -110,11 +110,13 @@ print("  MDI 排名:", "  ".join(f"{names[i]}={mdi[i]:.3f}" for i in order))
 pi = permutation_importance(rf, Xid, iris.target, n_repeats=20, random_state=0)
 po = pi.importances_mean.argsort()[::-1]
 print("  Permutation 排名:", "  ".join(f"{names[i]}={pi.importances_mean[i]:.3f}" for i in po))
-mask = np.ones(len(iris), bool)
-mask[:100] = False
-rf2 = RandomForestClassifier(n_estimators=300, random_state=0).fit(Xid[mask], iris.target[mask])
-print(f"  只用前 50 条训练（流水号能'记住'答案）→ 流水号 MDI={rf2.feature_importances_[4]:.3f}"
-      f"，在没见过的后 50 条上准确率={rf2.score(Xid[100:150], iris.target[100:150]):.3f}")
+from sklearn.model_selection import train_test_split
+train_idx, test_idx = train_test_split(
+    np.arange(iris.data.shape[0]), train_size=80, random_state=0, stratify=iris.target,
+)
+rf2 = RandomForestClassifier(n_estimators=300, random_state=0).fit(Xid[train_idx], iris.target[train_idx])
+print(f"  分层 80 条训练、70 条留出：流水号 MDI={rf2.feature_importances_[4]:.3f}"
+      f"，留出准确率={rf2.score(Xid[test_idx], iris.target[test_idx]):.3f}")
 
 print("\n== ⑥ 树模型不会外推：训练集 0~1，问 x=3 ==")
 xs = np.linspace(0, 1, 20)
@@ -122,9 +124,9 @@ ys = 2 * xs
 m = DecisionTreeRegressor().fit(xs.reshape(-1, 1), ys)
 mg = GradientBoostingRegressor(n_estimators=100, random_state=0).fit(xs.reshape(-1, 1), ys)
 mr = RandomForestRegressor(n_estimators=100, random_state=0).fit(xs.reshape(-1, 1), ys)
-print(f"  真值 y=2x：x=3 → 3.0；树桩={float(m.predict([[3]])[0]):.2f} GBDT={float(mg.predict([[3]])[0]):.2f} RF={float(mr.predict([[3]])[0]):.2f}")
+print(f"  真值 y=2x：x=3 → 6.0；树桩={float(m.predict([[3]])[0]):.2f} GBDT={float(mg.predict([[3]])[0]):.2f} RF={float(mr.predict([[3]])[0]):.2f}")
 from sklearn.linear_model import LinearRegression
-print(f"  对照线性回归：x=3 → {float(LinearRegression().fit(xs.reshape(-1,1), ys).predict([[3]]))[0]:.2f}")
+print(f"  对照线性回归：x=3 → {float(LinearRegression().fit(xs.reshape(-1,1), ys).predict([[3]])[0]):.2f}")
 
 print("\n== ⑦ 和 sklearn 对账：手写 GBDT vs GradientBoostingRegressor ==")
 Xc = x.reshape(-1, 1)

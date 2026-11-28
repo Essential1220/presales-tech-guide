@@ -47,23 +47,30 @@ for depth in (1, 2, 4, 8):
     print(f"  树深度 {depth}: 训练准确率 {acc:.3f}")
 X2 = X.copy()
 X2[:, 0] *= 100
+X2[:, 1] *= 1000
 t1, t2 = build(X, y, 4), build(X2, y, 4)
 same = all(predict(t1, X[i]) == predict(t2, X2[i]) for i in range(n))
 print(f"  根切分: 原始 特征{t1[1]} 阈值 {t1[2]:.4f} | 缩放后 特征{t2[1]} 阈值 {t2[2]:.2f}")
 print(f"  400 个样本预测完全一致: {same}")
 
-print("\n== 关键：根切分落在哪一列？缩放的是第 0 列，所以阈值不变 ==")
-print(f"  原始 400 点：x0+x1>1 → 两列对称，best_split 先看 d=0 再看 d=1，"
-      f"平票时取先遇到的（严格小于才替换）")
+print("\n== 两列分别缩放 100、1000 倍；阈值随所切分量纲改变 ==")
+print(f"  两列分别放大：x0×100、x1×1000；候选阈值按观测值遍历，"
+      f"本例仍先选到第 1 列")
 b = best_split(X, y)
 print(f"  根切分 = imp={b[0]:.2f} 特征{b[1]} 阈值{b[2]:.4f}")
 X3 = X.copy()
 X3[:, 1] *= 100          # 缩放“被选中的那一列”
 t3 = build(X3, y, 4)
-print(f"  改缩放第 1 列 → 根切分 特征{t3[1]} 阈值{t3[2]:.2f}（0.4370×100 = 43.70）")
+print(f"  两列分别放大后：根切分 特征{t2[1]} 阈值{t2[2]:.2f}（第 1 列×1000）")
+same2 = all(predict(t1, X[i]) == predict(t2, X2[i]) for i in range(n))
+print(f"  400 个样本预测一致: {same2}")
+X3 = X.copy()
+X3[:, 1] *= 100          # 单独放大原根切分所在的第 1 列
+t3 = build(X3, y, 4)
+print(f"  只放大第 1 列 → 根切分 特征{t3[1]} 阈值{t3[2]:.2f}（0.4370×100 = 43.70）")
 same3 = all(predict(t1, X[i]) == predict(t3, X3[i]) for i in range(n))
 print(f"  400 个样本预测一致: {same3}")
-for dsc, tt in (("第0列×100", t2), ("第1列×100", t3)):
+for dsc, tt in (("两列×100/1000", t2), ("仅第1列×100", t3)):
     print(f"  {dsc}：该列阈值/形状 特征{tt[1]} 阈值{tt[2]:.4f}")
 
 print("\n== 中间档：深度 1~10 的训练准确率（干净标签）==")
@@ -97,13 +104,16 @@ for depth in (1, 2, 4, 8):
 print("\n== 6 个点手算走一遍 best_split ==")
 Xs = np.array([[0.1], [0.3], [0.4], [0.7], [0.8], [0.9]])
 ys = np.array([0, 0, 1, 0, 1, 1])
-H0 = 1 - (2 / 3) ** 2 - (1 / 3) ** 2
-print(f"  父：6 个点，3 个 0、3 个 1？实际 0 的个数={int((ys == 0).sum())}，Gini={H0:.4f}")
-for thr in np.unique(Xs[:, 0])[:-1]:
+p0 = ys.mean()                       # 3 个正例 / 6 个样本 = 0.5
+H0 = 1 - p0 ** 2 - (1 - p0) ** 2
+print(f"  父：6 个点，3 个 0、3 个 1；Gini={H0:.4f}")
+values = np.unique(Xs[:, 0])
+thresholds = (values[:-1] + values[1:]) / 2
+for thr in thresholds:
     left = Xs[:, 0] <= thr
     p1, p2 = ys[left].mean(), ys[~left].mean()
     g1 = 1 - p1 ** 2 - (1 - p1) ** 2
     g2 = 1 - p2 ** 2 - (1 - p2) ** 2
     imp = left.sum() * g1 + (~left).sum() * g2
-    print(f"  阈值 {thr:.1f}: 左{left.sum()}个 p1={p1:.3f} Gini1={g1:.4f} | "
+    print(f"  阈值 {thr:.2f}: 左{left.sum()}个 p1={p1:.3f} Gini1={g1:.4f} | "
           f"右{(~left).sum()}个 p2={p2:.3f} Gini2={g2:.4f} | 加权不纯度={imp:.4f}")

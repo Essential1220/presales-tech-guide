@@ -12,7 +12,7 @@ for t in range(1, turns + 1):
             evicted_at = t
     if t in (1, 60, 71, 72, 120):
         print(f"第 {t:>3} 轮: 窗口内 {total/1000:.1f}K tokens | 最早可见: 第 {history[0][0]} 轮")
-print(f"第 1 轮的内容在第 {evicted_at} 轮被挤出窗口，永久失忆")
+print(f"第 1 轮的内容在第 {evicted_at} 轮被挤出窗口；本次窗口已不含第1轮，外部记录可重新读取")
 
 # 大海捞针：关键句占窗口的比例
 for win, needle in [(32000, 80), (128000, 80)]:
