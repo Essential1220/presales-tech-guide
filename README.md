@@ -4,6 +4,19 @@
 
 在线阅读：[GitHub Pages](https://essential1220.github.io/presales-tech-guide/)
 
+## 请我喝瓶可乐
+
+如果这份文档对你有帮助，可以请我喝瓶可乐吗？谢谢你的支持。
+
+支持完全自愿，不影响文档的免费阅读。点击图片可查看原图。
+
+<p>
+  <a href="images/support-alipay.png"><img src="images/support-alipay.png" width="240" alt="支付宝收款码" /></a>
+  <a href="images/support-wechat.png"><img src="images/support-wechat.png" width="240" alt="微信收款码" /></a>
+</p>
+
+左：支付宝；右：微信支付。
+
 ## 先读哪里
 
 - 第一至八篇建立基础，第九篇从零实现语言模型，第十篇强化学习与后训练，第十一篇 Agent 动手。
@@ -60,16 +73,3 @@ python check_md2.py
 ```
 
 `--write` 同时更新仓库根目录 `index.html`；只构建预览时省略该参数。发布前另行检查浏览器中的目录、跳转、搜索及插图显示。
-
-## 请我喝瓶可乐
-
-如果这份文档对你有帮助，可以请我喝瓶可乐吗？谢谢你的支持。
-
-支持完全自愿，不影响文档的免费阅读。点击图片可查看原图。
-
-<p>
-  <a href="images/support-alipay.png"><img src="images/support-alipay.png" width="240" alt="支付宝收款码" /></a>
-  <a href="images/support-wechat.png"><img src="images/support-wechat.png" width="240" alt="微信收款码" /></a>
-</p>
-
-左：支付宝；右：微信支付。

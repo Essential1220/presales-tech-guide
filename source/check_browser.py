@@ -221,6 +221,8 @@ def main():
                     support = page.locator('#write .book-support')
                     support.scroll_into_view_if_needed()
                     assert '请我喝瓶可乐' in page.locator('#support-author').inner_text()
+                    assert page.evaluate("document.getElementById('support-author').compareDocumentPosition(document.getElementById('d0-route-a')) & Node.DOCUMENT_POSITION_FOLLOWING")
+                    assert page.locator('#write a[href="#support-author"]').count() >= 1
                     assert support.locator('img').count() == 2
                     for image in support.locator('img').all():
                         image.scroll_into_view_if_needed()
