@@ -766,6 +766,10 @@ body:not(.code-wrap) #write pre.md-fences { white-space: pre; overflow-x: auto; 
 #write .code-fold-btn:hover { background: #e8f0fb; }
 /* 图放大：点 figure 里的图/SVG 弹全屏 */
 #write figure img, #write figure svg { cursor: zoom-in; }
+#write .book-support { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; margin: 1.5em 0; }
+#write .book-support figure { width: 240px; max-width: 100%; margin: 0; }
+#write .book-support img { display: block; width: 100%; height: auto; }
+#write .book-support figcaption { text-align: center; }
 .img-zoom {
   position: fixed; inset: 0; z-index: 99999; display: none; align-items: center;
   justify-content: center; padding: 24px; background: rgba(12, 20, 28, .86);
@@ -9277,6 +9281,19 @@ total_cost  = 3.00 + 2.40 = 5.40</pre>
 <p>基础部分的房价、垃圾邮件、圆圈分类等是局部数学算例，不扩展成独立行业方案。</p>
 <h3 id='d0-glossary'>术语入口</h3>
 <figure><table><thead><tr><th>英文</th><th>中文与含义</th><th>正文</th></tr></thead><tbody><tr><td>Token / Embedding</td><td>词元 / 向量表示</td><td>4.2</td></tr><tr><td>Prompt Engineering</td><td>提示词工程</td><td>5.1</td></tr><tr><td>RAG</td><td>检索增强生成</td><td>6.2</td></tr><tr><td>Fine-tuning / LoRA</td><td>微调 / 低秩适配</td><td>7.1、7.2</td></tr><tr><td>KV Cache</td><td>键值缓存</td><td>4.4</td></tr><tr><td>Agent / Function Call</td><td>智能体 / 工具调用请求</td><td>8.1、8.9</td></tr><tr><td>Quantization</td><td>量化</td><td>4.14</td></tr><tr><td>TTFT / TPOT</td><td>首词元延迟 / 每输出词元时间</td><td>4.4</td></tr><tr><td>Precision / Recall</td><td>精确率 / 召回率</td><td>1.6</td></tr><tr><td>Idempotency</td><td>幂等</td><td>11.2、11.7</td></tr></tbody></table></figure>
+<h3 id='support-author'>请我喝瓶可乐</h3>
+<p>如果这份文档对你有帮助，可以请我喝瓶可乐吗？谢谢你的支持。</p>
+<p>支持完全自愿，不影响文档的免费阅读。点击图片可放大查看。</p>
+<div class="book-support">
+<figure>
+<img src="images/support-alipay.png" width="1080" height="1288" loading="lazy" alt="支付宝收款码，支持作者完全自愿" />
+<figcaption>支付宝</figcaption>
+</figure>
+<figure>
+<img src="images/support-wechat.png" width="1288" height="1031" loading="lazy" alt="微信收款码，支持作者完全自愿" />
+<figcaption>微信支付</figcaption>
+</figure>
+</div>
 <hr />
 <hr />
 <p>&nbsp;</p></div></div>

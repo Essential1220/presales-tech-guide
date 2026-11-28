@@ -216,13 +216,32 @@ def main():
                 wide_index = page.locator('#write table').evaluate_all("nodes => nodes.findIndex(el => el.scrollWidth > el.clientWidth + 5)")
                 if wide_index >= 0:
                     assert page.locator('#write table').nth(wide_index).evaluate('el => { el.scrollLeft = 100; return el.scrollLeft > 0; }')
+                for width, height in ((1440, 1000), (390, 844)):
+                    page.set_viewport_size({'width': width, 'height': height})
+                    support = page.locator('#write .book-support')
+                    support.scroll_into_view_if_needed()
+                    assert '请我喝瓶可乐' in page.locator('#support-author').inner_text()
+                    assert support.locator('img').count() == 2
+                    for image in support.locator('img').all():
+                        image.scroll_into_view_if_needed()
+                        image.evaluate('img => img.decode()')
+                        assert image.evaluate('img => img.naturalWidth === Number(img.getAttribute("width")) && img.naturalHeight === Number(img.getAttribute("height"))')
+                        assert image.bounding_box()['width'] <= 241
+                        image.click()
+                        page.locator('.img-zoom.show img').wait_for()
+                        assert page.locator('.img-zoom.show img').get_attribute('src') == image.get_attribute('src')
+                        page.keyboard.press('Escape')
+                        page.locator('.img-zoom.show').wait_for(state='hidden')
+                    reading_layout(page)
+                    support.scroll_into_view_if_needed()
+                    page.screenshot(path=str(captures / ('book-support-desktop.png' if width == 1440 else 'book-support-mobile.png')))
                 assert not errors, errors
                 assert not external, external
                 print(json.dumps({"h1": 12, "h2": 117, "rendered_formulas": 55,
                     "external_requests": external, "broken_images": broken, "reading_layouts": layouts,
                     "page_errors": errors, "desktop": str(captures / "core-book-desktop.png"),
                     "mobile": str(captures / "core-book-mobile.png"),
-                    "checks": ["whole_book_layout", "font_size_controls", "code_wrap_controls", "wide_table_scroll", "core_scope", "official_image_sources_and_dimensions", "mobile_diagram_zoom_pan", "unique_anchors", "frontier_navigation", "local_code_link", "github_codespaces_links", "offline_math", "math_mobile_overflow", "reading_progress", "image_zoom", "search_hit", "search_empty", "concept_navigation",
+                    "checks": ["support_qr_images_and_zoom", "whole_book_layout", "font_size_controls", "code_wrap_controls", "wide_table_scroll", "core_scope", "official_image_sources_and_dimensions", "mobile_diagram_zoom_pan", "unique_anchors", "frontier_navigation", "local_code_link", "github_codespaces_links", "offline_math", "math_mobile_overflow", "reading_progress", "image_zoom", "search_hit", "search_empty", "concept_navigation",
                                "keyboard_shortcut", "mobile_drawer", "section_navigation"]},
                     ensure_ascii=False))
             finally:
