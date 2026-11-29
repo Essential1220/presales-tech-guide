@@ -53,8 +53,10 @@ def bm25_scores(docs=DOCS, query_terms=QUERY_TERMS, k1=1.5, b=0.75):
     """BM25 with explicit pre-segmented terms; zero means no matching term."""
     if not docs:
         return np.array([], dtype=float)
-    if k1 <= 0 or not 0 <= b <= 1:
-        raise ValueError("BM25 requires k1 > 0 and 0 <= b <= 1")
+    if (isinstance(k1, bool) or not isinstance(k1, (int, float)) or not math.isfinite(k1)
+            or isinstance(b, bool) or not isinstance(b, (int, float)) or not math.isfinite(b)
+            or k1 <= 0 or not 0 <= b <= 1):
+        raise ValueError("BM25 要求 k1 为有限正数，b 为 [0,1] 内的有限数")
     counts = [Counter(doc.terms) for doc in docs]
     lengths = np.array([len(doc.terms) for doc in docs], dtype=float)
     average = float(lengths.mean())
@@ -81,8 +83,8 @@ def positive_ranking(scores, ids=None, top_k=None):
 
 def rrf_simple(keyword_ids, vector_ids, k=60):
     """Small graph-free implementation with explicit stable ranks."""
-    if k < 0:
-        raise ValueError("RRF k must be non-negative")
+    if isinstance(k, bool) or not isinstance(k, (int, float)) or not math.isfinite(k) or k < 0:
+        raise ValueError("RRF 平滑常量 k 必须为有限非负数")
     output = {}
     for route in (keyword_ids, vector_ids):
         seen = set()

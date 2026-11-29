@@ -77,8 +77,10 @@ class LocalMCPServer:
             return rpc_error(request_id if has_id else None, -32600, "Invalid Request")
 
         if method == "initialize":
+            if not has_id:
+                return None
             params = message.get("params", {})
-            if not has_id or not isinstance(params, dict):
+            if not isinstance(params, dict):
                 return rpc_error(request_id, -32602, "Invalid params")
             requested = params.get("protocolVersion")
             if not isinstance(requested, str):

@@ -141,11 +141,13 @@ def run_demo() -> dict[str, Any]:
         {"action": "retrieve", "query": rewritten, "returned": [doc["id"] for doc in second]},
         {"action": "verify", **check},
     ]
+    complete = bool(claims) and check["supported"] == check["total"]
     return {
         "trace": trace,
         "candidates": [{"id": doc["id"], "score": doc["score"], "matched_terms": doc["matched_terms"]} for doc in second],
-        "answer": "；".join(claims) + "。依据：[travel-current]、[invoice-current]、[expense-current]。",
-        "status": "completed" if check["supported"] == check["total"] else "insufficient_evidence",
+        "answer": ("；".join(claims) + "。依据：[travel-current]、[invoice-current]、[expense-current]。"
+                   if complete else "证据不足：当前材料无法支持全部结论，未给出事实性答复。"),
+        "status": "completed" if complete else "insufficient_evidence",
         "steps": len(trace),
         "tool_calls": 2,
     }

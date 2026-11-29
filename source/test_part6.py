@@ -3,6 +3,7 @@
 import contextlib
 import importlib.util
 import io
+import math
 import os
 from pathlib import Path
 import re
@@ -107,6 +108,12 @@ class RetrievalTests(unittest.TestCase):
             self.m.bm25_scores(k1=0)
         with self.assertRaises(ValueError):
             self.m.bm25_scores(b=2)
+        for value in (math.nan, math.inf, True):
+            with self.subTest(k1=value), self.assertRaises(ValueError):
+                self.m.bm25_scores(k1=value)
+        for value in (math.nan, True):
+            with self.subTest(b=value), self.assertRaises(ValueError):
+                self.m.bm25_scores(b=value)
 
     def test_rrf_k60_exact_and_deduplicates(self):
         scores = self.m.rrf_simple(["A", "B"], ["B", "C"], 60)
@@ -114,8 +121,12 @@ class RetrievalTests(unittest.TestCase):
         self.assertAlmostEqual(scores["B"], 1 / 62 + 1 / 61)
         self.assertAlmostEqual(scores["C"], 1 / 62)
         self.assertEqual(self.m.rrf_simple(["A", "A"], ["A"], 60), {"A": 2 / 61})
+        self.assertAlmostEqual(self.m.rrf_simple(["A", "A", "B"], [], 60)["B"], 1 / 63)
         with self.assertRaises(ValueError):
             self.m.rrf_simple([], [], -1)
+        for value in (math.nan, math.inf, True):
+            with self.subTest(k=value), self.assertRaises(ValueError):
+                self.m.rrf_simple([], [], value)
 
     def test_transparent_reranker_changes_candidate_order(self):
         by_id = {doc.doc_id: doc for doc in self.m.DOCS}

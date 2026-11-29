@@ -303,11 +303,19 @@ def run_agent(
         if len(calls) > max_tool_calls - state["tool_calls_used"]:
             state.update(status="tool_budget_reached", stop_reason="剩余工具预算不足以执行本轮整批调用")
             break
-        state["messages"].append({"role": "assistant", "content": message.get("content", ""), "tool_calls": calls})
+        content = message.get("content")
         if not calls:
-            answer = str(message.get("content", "")).strip()
+            if content is None:
+                state.update(status="empty_response", stop_reason="模型最终答复为空")
+                break
+            if not isinstance(content, str):
+                state.update(status="invalid_model_output", stop_reason="模型最终答复必须是字符串")
+                break
+            answer = content.strip()
+            state["messages"].append({"role": "assistant", "content": answer, "tool_calls": []})
             state.update(answer=answer, status="completed" if answer else "empty_response", stop_reason="模型给出最终答复")
             break
+        state["messages"].append({"role": "assistant", "content": content, "tool_calls": calls})
         for call in calls:
             if state["tool_calls_used"] >= max_tool_calls:
                 state.update(status="tool_budget_reached", stop_reason="工具调用次数上限")

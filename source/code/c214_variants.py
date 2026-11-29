@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""2.14 核实：正文代码真实输出、学习率改动的后果、RF/GBDT 在同一份表格数据上的
-方差-偏差实测对照、MDI 偏爱高基数列的复现、树数与深度的收益曲线、外推能力差。"""
+"""2.14 核实：正文代码真实输出、学习率改动后果、RF/GBDT 方差—偏差对照、
+流水号泄漏示例、树数与深度收益曲线及外推能力。流水号示例不能证明高基数偏好。"""
 import numpy as np
 
 x = np.array([1, 2, 3, 4, 5, 6], dtype=float)
@@ -96,7 +96,7 @@ for n_ in (10, 100, 1000):
     print(f"  n={n_:>5}: 进袋比例均值={np.mean(cnt):.4f}  袋外={1 - np.mean(cnt):.4f}"
           f"（有限 n 理论 袋外/进袋 {(1 - 1 / n_) ** n_:.4f} / {1 - (1 - 1 / n_) ** n_:.4f}）")
 
-print("\n== ⑤ MDI 偏爱高基数列：加一列'流水号'看排名 ==")
+print("\n== ⑤ 流水号泄漏示例：不能据此证明 MDI 偏爱高基数 ==")
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.inspection import permutation_importance
 from sklearn.datasets import load_iris

@@ -29,10 +29,14 @@ class StructureTests(unittest.TestCase):
         for a, b in zip(actual, expected):
             self.assertAlmostEqual(a, b, places=places)
 
-    def test_cross_correlation_without_flipping_kernel(self):
-        image = [[0, 0, 9, 9] for _ in range(4)]
+    def test_cross_correlation_boundary_and_uniform_region(self):
+        image = [[0, 0, 0, 9] for _ in range(4)]
         kernel = [[-1, 0, 1] for _ in range(3)]
-        self.assertEqual(self.module.cross_correlate(image, kernel), [[27, 27], [27, 27]])
+        self.assertEqual(self.module.cross_correlate(image, kernel), [[0, 27], [0, 27]])
+        wide_bright_region = [[0, 0, 9, 9] for _ in range(4)]
+        self.assertEqual(self.module.cross_correlate(wide_bright_region, kernel), [[27, 27], [27, 27]])
+        uniform_image = [[5, 5, 5, 5] for _ in range(4)]
+        self.assertEqual(self.module.cross_correlate(uniform_image, kernel), [[0, 0], [0, 0]])
 
     def test_nonoverlapping_max_pool_2x2(self):
         image = [[1, 4, 2, 5], [3, 2, 1, 0], [6, 0, 1, 3], [2, 1, 2, 0]]

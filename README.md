@@ -4,19 +4,6 @@
 
 在线阅读：[GitHub Pages](https://essential1220.github.io/presales-tech-guide/)
 
-## 请我喝瓶可乐
-
-如果这份文档对你有帮助，可以请我喝瓶可乐吗？谢谢你的支持。
-
-支持完全自愿，不影响文档的免费阅读。点击图片可查看原图。
-
-<p>
-  <a href="images/support-alipay.png"><img src="images/support-alipay.png" width="240" alt="支付宝收款码" /></a>
-  <a href="images/support-wechat.png"><img src="images/support-wechat.png" width="240" alt="微信收款码" /></a>
-</p>
-
-左：支付宝；右：微信支付。
-
 ## 先读哪里
 
 - 第一至八篇建立基础，第九篇从零实现语言模型，第十篇强化学习与后训练，第十一篇 Agent 动手。
@@ -59,6 +46,26 @@ source/
 | 11.7 | [检查点与幂等恢复](source/code/11/11.7_checkpoint_retry.py) | 本地 SQLite 故障注入，比较同键与换键重试；仅标准库 |
 
 以上示例不下载数据、不需要 API 密钥。其余旧脚本按需查阅，旧文件名前缀不代表现行节号；第九至十一篇现有示例也可按正文进入 `source/code/fde/`。代码路线以引用文档和官方实现为主，轻量教学脚本用于解释机制；代表性回归实际运行，耗时较长的完整训练、扫描和历史脚本不逐一执行，也不把未运行结果写成本次实测。
+
+## 在 Codespaces 运行
+
+点击正文代码旁的「Codespaces 仓库入口」创建环境。环境会自动安装 NumPy、scikit-learn、CPU PyTorch、Playwright 和 pytest；TRL、Transformers 等训练专用依赖仍按章节另行安装。
+
+在仓库根目录运行脚本，例如：
+
+```bash
+python -B source/code/11/agent_loop.py
+```
+
+重建和浏览器检查：
+
+```bash
+cd source
+python build_html.py --write
+python check_browser.py
+```
+
+构建优先使用本机 Edge、Chrome 或 Chromium；Codespaces 使用 Playwright 安装的 Chromium。
 
 ## 本地重建与校验
 

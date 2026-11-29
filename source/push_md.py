@@ -112,7 +112,7 @@ for key in keys:
     hit = [i for i, (p, t, hid) in enumerate(hs) if t and
            ((hid == anchor) if anchor else
             (t == key or t.startswith(key + " ") or
-             (key == "工具" and t.startswith("阅读工具与术语速查"))))]
+             (key == "工具" and t == "阅读工具")))]
     if len(hit) != 1:
         sys.exit("%s 在书里定位到 %d 个 h2" % (key, len(hit)))
     i = hit[0]

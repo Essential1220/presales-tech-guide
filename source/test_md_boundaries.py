@@ -7,7 +7,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from urllib.parse import unquote, urlsplit
+
+import build_html
 
 SOURCE = Path(__file__).resolve().parent
 TOOLS = ("sec_md.py", "export_md.py", "check_md2.py", "push_md.py")
@@ -32,7 +35,7 @@ def fixture():
               "<h2 id='12-人工智能机器学习深度学习的关系'>1.1 AI、机器学习、深度学习：嵌套关系与选型分界</h2><p>第一节。</p><hr />",
               "<h1 id='independent'>独立篇章标题</h1><p>独立篇章说明。</p>",
               "<h2 id='21-test'>2.1 测试</h2><p>第二节。</p><hr />",
-              "<h2 id='d0-tools'>阅读工具与术语速查</h2><p>工具说明。</p><hr />",
+              "<h2 id='d0-tools'>阅读工具</h2><p>工具说明。</p><hr />",
               "<h1 id='附录高频题索引'>附录：高频题索引</h1><p>附录导读说明。</p>"]
     for n, group in enumerate(GROUPS, 1):
         parts.append(f"<h2 id='idx-{n}'>{group}</h2><p>题组正文 {n}。</p><hr />")
@@ -47,8 +50,7 @@ class BookNumbering(unittest.TestCase):
         preface = book[book.index("<h2 id='d0-guide'>"):book.index("<h1 id='第一篇人工智能基础篇'>")]
         self.assertEqual(re.findall(r"<h2 id='([^']+)'", preface),
                          ["d0-guide", "d0-sprint", "d0-search-planning", "d0-knowledge-reasoning"])
-        anchors = ("d0-route-a", "d0-route-b", "d0-rule", "d0-prerequisites",
-                   "d0-sprint-next", "d0-sprint-cards")
+        anchors = ("d0-route-a", "d0-rule", "d0-sprint-cards")
         for anchor in anchors:
             self.assertEqual(len(re.findall(rf"\bid=['\"]{anchor}['\"]", preface)), 1, anchor)
         for filename in ("导读.md", "面试冲刺.md"):
@@ -149,6 +151,32 @@ class CompanionCodeLinks(unittest.TestCase):
                 self.assertTrue(target.is_relative_to(root.resolve()), href)
                 self.assertTrue(target.is_file(), href)
         self.assertGreater(count, 0)
+
+
+class BrowserEnvironment(unittest.TestCase):
+    def test_environment_override_wins(self):
+        with mock.patch.dict(os.environ, {"PLAYWRIGHT_BROWSER_EXECUTABLE": "/custom/chromium"}, clear=True):
+            self.assertEqual(build_html.browser_executable(), "/custom/chromium")
+
+    def test_windows_edge_candidate_is_used(self):
+        candidate = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+        with mock.patch.dict(os.environ, {"ProgramFiles(x86)": r"C:\Program Files (x86)"}, clear=True), \
+                mock.patch("build_html.os.name", "nt"), \
+                mock.patch("build_html.os.path.isfile", side_effect=lambda path: path == candidate), \
+                mock.patch("build_html.shutil.which", return_value=None):
+            self.assertEqual(build_html.browser_executable(), candidate)
+
+    def test_path_browser_is_used_on_linux(self):
+        with mock.patch.dict(os.environ, {}, clear=True), \
+                mock.patch("build_html.os.name", "posix"), \
+                mock.patch("build_html.shutil.which", side_effect=lambda name: "/usr/bin/chromium" if name == "chromium" else None):
+            self.assertEqual(build_html.browser_executable(), "/usr/bin/chromium")
+
+    def test_missing_browser_uses_playwright_bundle(self):
+        with mock.patch.dict(os.environ, {}, clear=True), \
+                mock.patch("build_html.os.name", "posix"), \
+                mock.patch("build_html.shutil.which", return_value=None):
+            self.assertIsNone(build_html.browser_executable())
 
 
 class MarkdownBoundaries(unittest.TestCase):

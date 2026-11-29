@@ -214,6 +214,8 @@
       options.appendChild(summary);
       var file = document.createElement('code');
       file.textContent = path;
+      var run = document.createElement('code');
+      run.textContent = 'python -B ' + path;
       var links = document.createElement('p');
       function addLink(label, href) {
         var a = document.createElement('a');
@@ -227,8 +229,9 @@
       links.append(' · ');
       addLink('Codespaces 仓库入口', 'https://github.com/codespaces/new/' + repo);
       options.append('仓库根目录下的文件：', file, links,
-        '在仓库根目录打开终端，将教材命令中的 Windows 解释器路径替换为 python，保留脚本路径和本节参数。基础环境包含 NumPy 和 scikit-learn；PyTorch 或训练专用依赖需另装。',
-        'Codespaces 链接只打开配置页，不会启动环境或运行脚本。计算和存储可能计费。',
+        'Codespaces 运行命令：', run,
+        '在仓库根目录打开终端，粘贴上面的命令并按本节需要补充参数。Codespaces 自动安装 NumPy、scikit-learn、CPU PyTorch、Playwright 和 pytest；TRL、Transformers 等训练专用依赖仍需按章节另装。',
+        'Codespaces 链接只打开配置页，不会自动运行脚本。计算和存储可能计费。',
         'GitHub 和新建的 Codespace 不含本地未推送的改动；文件缺失或版本不同时，请查看本地文件。');
       var paragraph = local.closest('p');
       if (paragraph) paragraph.after(options);

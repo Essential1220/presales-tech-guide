@@ -1,5 +1,12 @@
 {
   "name": "大模型与 Agent · Python 练习",
   "image": "mcr.microsoft.com/devcontainers/python:1-3.11-bookworm",
-  "postCreateCommand": "python -m pip install -r requirements-examples.txt"
+  "postCreateCommand": "python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.2,<3' && python -m pip install -r requirements-examples.txt 'playwright>=1.48,<2' 'pytest>=8,<9' && python -m playwright install --with-deps chromium",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "教材预览",
+      "onAutoForward": "openPreview"
+    }
+  }
 }

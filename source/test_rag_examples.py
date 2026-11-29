@@ -96,9 +96,9 @@ class FusionTests(unittest.TestCase):
         self.assertAlmostEqual(scores[1], 1 / 62 + 1 / 61)
         self.assertAlmostEqual(scores[2], 1 / 62)
 
-    def test_rrf_duplicate_id_counts_once_per_route(self):
+    def test_rrf_duplicate_id_counts_once_without_changing_later_ranks(self):
         m = load(FUSION)
-        self.assertEqual(m.rrf([[7, 7, 8], [7]], k=1), {7: 1.0, 8: 1 / 3})
+        self.assertEqual(m.rrf([[7, 7, 8], [7]], k=1), {7: 1.0, 8: 1 / 4})
 
     def test_rrf_empty_routes_are_safe(self):
         m = load(FUSION)

@@ -213,7 +213,7 @@ class TraceAndStateTests(unittest.TestCase):
         for value in (0, -1, 1.5, True):
             with self.subTest(max_rounds=value), self.assertRaises(ValueError):
                 self.state.BoundedAgent(max_rounds=value)
-        for value in (0, -1, math.nan, math.inf):
+        for value in (0, -1, math.nan, math.inf, True, "0.015"):
             with self.subTest(max_cost=value), self.assertRaises(ValueError):
                 self.state.BoundedAgent(max_cost=value)
 
@@ -364,12 +364,14 @@ class ToolDispatcherTests(unittest.TestCase):
         self.assertEqual(self.dispatcher.dispatch(None, self.principal)["error"]["code"], "invalid_call")
         self.assertEqual(self.dispatcher.dispatch({"name": "lookup_order"}, self.principal)["error"]["code"],
                          "invalid_call")
-        with self.assertRaises(ValueError):
-            self.dispatcher.dispatch({"call_id": "x", "name": "lookup_order"}, self.principal,
-                                     max_retries=-1)
-        with self.assertRaises(ValueError):
-            self.dispatcher.dispatch({"call_id": "x", "name": "lookup_order"}, self.principal,
-                                     timeout_ms=0)
+        for value in (-1, 1.5, True, "1"):
+            with self.subTest(max_retries=value), self.assertRaises(ValueError):
+                self.dispatcher.dispatch({"call_id": "x", "name": "lookup_order"}, self.principal,
+                                         max_retries=value)
+        for value in (0, -1, math.nan, True, "20"):
+            with self.subTest(timeout_ms=value), self.assertRaises(ValueError):
+                self.dispatcher.dispatch({"call_id": "x", "name": "lookup_order"}, self.principal,
+                                         timeout_ms=value)
 
 
 class ContextAndEvaluationTests(unittest.TestCase):

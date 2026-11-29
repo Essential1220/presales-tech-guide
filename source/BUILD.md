@@ -18,7 +18,7 @@ python -B -m unittest discover -p 'test_*.py'
 
 `build_html.py` 从十一篇篇首与正文标题生成目录，生成 `售前技术指南.build.html`；`--write` 同步仓库根目录 `index.html`，不提交或推送。`--embed` 可生成内嵌图片版。正式发布另需浏览器验证。
 
-构建会内嵌 MathJax 3.2.2 的完整 SVG 渲染器与 Apache-2.0 许可证，公式显示不依赖运行时外网。固定资源为 `shell/mathjax-3.2.2-tex-svg-full.js`，许可证为 `shell/mathjax-LICENSE.txt`；前者 SHA-256 为 `a4354ff94fd868aea0cc6eaaa79a57fda0588646fc46ee3700a349ee0a11cbe6`。更新资源后须重新核对来源、许可、块公式往返及离线浏览器结果。
+构建时使用本机 Edge、Chrome、Chromium 或 Playwright 自带浏览器，把块公式预渲染为独立的 SVG 文件并保留原始 TeX、MathJax 3.2.2 与 Apache-2.0 许可证；正式 HTML 不再加载 MathJax 运行时，公式仍可离线显示。可用 `PLAYWRIGHT_BROWSER_EXECUTABLE` 指定浏览器路径。`--embed` 会把正文插图与公式 SVG 一并内嵌。固定资源为 `shell/mathjax-3.2.2-tex-svg-full.js`，许可证为 `shell/mathjax-LICENSE.txt`；前者 SHA-256 为 `a4354ff94fd868aea0cc6eaaa79a57fda0588646fc46ee3700a349ee0a11cbe6`。更新资源后须重新核对来源、许可、块公式往返及离线浏览器结果。
 
 ## 正本与范围
 

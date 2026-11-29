@@ -9,6 +9,7 @@ import copy
 import hashlib
 import hmac
 import json
+import math
 import re
 
 
@@ -178,8 +179,11 @@ class ToolDispatcher:
     def dispatch(self, call, principal, approved=False, timeout_ms=20, max_retries=1,
                  approval_digest=None):
         """principal 应来自可信身份层；审批必须绑定本次工具与参数。"""
-        if max_retries < 0 or timeout_ms <= 0:
-            raise ValueError("重试上限不能为负，超时必须为正")
+        if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
+            raise ValueError("max_retries 必须是非负整数")
+        if (isinstance(timeout_ms, bool) or not isinstance(timeout_ms, (int, float))
+                or not math.isfinite(timeout_ms) or timeout_ms <= 0):
+            raise ValueError("timeout_ms 必须是有限正数")
         if not isinstance(call, dict):
             return self._error({}, "invalid_call", "调用请求必须是对象")
         if not isinstance(call.get("call_id"), str) or not call["call_id"]:

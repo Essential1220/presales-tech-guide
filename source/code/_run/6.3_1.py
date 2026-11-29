@@ -49,8 +49,12 @@ def rrf(rank_lists, k=60):
         raise ValueError('RRF k 必须为有限非负数')
     total = {}
     for ranks in rank_lists:
-        # 按首次出现去重，重复 ID 不占排名；rank 从 1 开始。
-        for rank, doc_id in enumerate(dict.fromkeys(ranks), start=1):
+        # 按原始名次计分；重复 ID 只奖励第一次，不压缩后续名次。
+        seen = set()
+        for rank, doc_id in enumerate(ranks, start=1):
+            if doc_id in seen:
+                continue
+            seen.add(doc_id)
             total[doc_id] = total.get(doc_id, 0.0) + 1 / (k + rank)
     return total
 

@@ -21,6 +21,7 @@ CODEOPEN = re.compile(r'<pre class="md-fences[^"]*"[^>]*>')
 
 def prose_only(seg):
     seg = re.sub(r"<style.*?</style>", " ", seg, flags=re.S)
+    seg = re.sub(r'<p class="md-math-block".*?</p>', " ", seg, flags=re.S)
     seg = SVG.sub(lambda m: re.sub(r"<[^>]+>", " ", m.group(0)), seg)
     seg = re.sub(r"<[^>]+>", " ", seg).replace("&nbsp;", " ")
     return html.unescape(seg)

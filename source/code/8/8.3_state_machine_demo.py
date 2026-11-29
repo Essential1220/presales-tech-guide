@@ -32,8 +32,9 @@ class BoundedAgent:
     def __init__(self, max_rounds=4, max_cost=0.015):
         if not isinstance(max_rounds, int) or isinstance(max_rounds, bool) or max_rounds < 1:
             raise ValueError("max_rounds 必须是至少为 1 的整数")
-        if not math.isfinite(max_cost) or max_cost <= 0:
-            raise ValueError("max_cost 必须是正数")
+        if (isinstance(max_cost, bool) or not isinstance(max_cost, (int, float))
+                or not math.isfinite(max_cost) or max_cost <= 0):
+            raise ValueError("max_cost 必须是有限正数")
         self.max_rounds = max_rounds
         self.max_cost = max_cost
 

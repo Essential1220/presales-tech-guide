@@ -8,6 +8,8 @@ import tempfile
 
 from playwright.sync_api import sync_playwright
 
+from build_html import browser_executable
+
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -36,7 +38,7 @@ def reading_layout(page):
         return {viewport: width, pageWidth: document.documentElement.scrollWidth,
             fontSize: parseFloat(getComputedStyle(write).fontSize), sections: write.querySelectorAll('h2').length, tables: write.querySelectorAll('table').length,
             codeBlocks: write.querySelectorAll('pre').length,
-            formulas: write.querySelectorAll('mjx-container').length, outside};
+            formulas: write.querySelectorAll('.md-math-img').length, outside};
     }""")
     assert result['pageWidth'] <= result['viewport'], result
     assert not result['outside'], result
@@ -52,10 +54,11 @@ def main():
     captures = Path(tempfile.gettempdir())
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(
-                executable_path="C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-                headless=True,
-            )
+            launch_options = {"headless": True}
+            executable = browser_executable()
+            if executable:
+                launch_options["executable_path"] = executable
+            browser = playwright.chromium.launch(**launch_options)
             try:
                 page = browser.new_page(viewport={"width": 1440, "height": 1000})
                 page.on("pageerror", lambda error: errors.append(str(error)))
@@ -67,12 +70,18 @@ def main():
                            if route.request.url.startswith((origin, "data:")) else route.abort())
                 page.goto(origin + "index.html", wait_until="networkidle")
                 page.locator("#ui-toc a").first.wait_for()
-                page.evaluate("MathJax.startup.promise")
+                assert page.locator("#write .md-math-block").count() == 55
+                assert page.locator("#write .md-math-img").count() == 55
+                assert page.evaluate("typeof window.MathJax === 'undefined'")
+                first_formula = page.locator("#write .md-math-img").first
+                first_formula.scroll_into_view_if_needed()
+                first_formula.evaluate("img => img.decode()")
+                assert first_formula.evaluate("img => img.complete && img.naturalWidth > 0")
                 assert page.evaluate("""() => {
                     const ids = Array.from(document.querySelectorAll('[id]'), el => el.id);
                     return ids.length === new Set(ids).size;
                 }""")
-                for section in ('d0-reading-terms', 'd45-loop-transformer', 'd104-glm-agent-rl', 'd117-zcode', 'd117-openai-harness', 'd116-eval-saturation', 'd113-tool-design',
+                for section in ('d0-sprint-cards', 'd45-loop-transformer', 'd104-glm-agent-rl', 'd117-zcode', 'd117-openai-harness', 'd116-eval-saturation', 'd113-tool-design',
                                 'd45-qwen4-202611', 'd412-claude-202611', 'd117-claude-team-202611',
                                 'd114-async-subagents-202611', 'd117-qwen-live-delivery', 'd114-dynamic-harness'):
                     assert page.locator('#write #' + section).count() == 1, section
@@ -90,13 +99,14 @@ def main():
                 panel.locator('summary').click()
                 local_link = panel.get_by_role('link', name='本地查看')
                 assert page.request.get(local_link.get_attribute('href')).ok
-                assert panel.get_by_role('link', name='GitHub 源码').get_attribute('href').endswith(panel.locator('code').inner_text())
+                path = panel.locator('code').first.inner_text()
+                assert panel.get_by_role('link', name='GitHub 源码').get_attribute('href').endswith(path)
+                assert 'python -B ' + path in panel.inner_text()
                 assert panel.get_by_role('link', name='Codespaces 仓库入口').get_attribute('href') == 'https://github.com/codespaces/new/Essential1220/presales-tech-guide'
                 panel.locator('summary').click()
                 assert page.locator("#write .md-math-block").count() == 55
-                assert page.locator("#write mjx-container[jax='SVG']").count() == 55
-                assert page.locator("mjx-container [data-mml-node='merror']").count() == 0
-                assert page.locator("mjx-container [fill='red']").count() == 0
+                assert page.locator("#write .md-math-img").count() == 55
+                assert page.locator("#write .md-math-img").evaluate_all("imgs => imgs.every(img => img.complete && img.naturalWidth > 0)")
                 layouts = [reading_layout(page)]
                 page.locator('#ui-fs').click()
                 assert page.locator('body').evaluate("el => el.classList.contains('ui-fs3')")
@@ -216,34 +226,16 @@ def main():
                 wide_index = page.locator('#write table').evaluate_all("nodes => nodes.findIndex(el => el.scrollWidth > el.clientWidth + 5)")
                 if wide_index >= 0:
                     assert page.locator('#write table').nth(wide_index).evaluate('el => { el.scrollLeft = 100; return el.scrollLeft > 0; }')
-                for width, height in ((1440, 1000), (390, 844)):
-                    page.set_viewport_size({'width': width, 'height': height})
-                    support = page.locator('#write .book-support')
-                    support.scroll_into_view_if_needed()
-                    assert '请我喝瓶可乐' in page.locator('#support-author').inner_text()
-                    assert page.evaluate("document.getElementById('support-author').compareDocumentPosition(document.getElementById('d0-route-a')) & Node.DOCUMENT_POSITION_FOLLOWING")
-                    assert page.locator('#write a[href="#support-author"]').count() >= 1
-                    assert support.locator('img').count() == 2
-                    for image in support.locator('img').all():
-                        image.scroll_into_view_if_needed()
-                        image.evaluate('img => img.decode()')
-                        assert image.evaluate('img => img.naturalWidth === Number(img.getAttribute("width")) && img.naturalHeight === Number(img.getAttribute("height"))')
-                        assert image.bounding_box()['width'] <= 241
-                        image.click()
-                        page.locator('.img-zoom.show img').wait_for()
-                        assert page.locator('.img-zoom.show img').get_attribute('src') == image.get_attribute('src')
-                        page.keyboard.press('Escape')
-                        page.locator('.img-zoom.show').wait_for(state='hidden')
-                    reading_layout(page)
-                    support.scroll_into_view_if_needed()
-                    page.screenshot(path=str(captures / ('book-support-desktop.png' if width == 1440 else 'book-support-mobile.png')))
+                assert page.locator('#write #support-author').count() == 0
+                assert page.locator('#write .book-support').count() == 0
+                assert '请我喝瓶可乐' not in page.locator('#write').inner_text()
                 assert not errors, errors
                 assert not external, external
                 print(json.dumps({"h1": 12, "h2": 117, "rendered_formulas": 55,
                     "external_requests": external, "broken_images": broken, "reading_layouts": layouts,
                     "page_errors": errors, "desktop": str(captures / "core-book-desktop.png"),
                     "mobile": str(captures / "core-book-mobile.png"),
-                    "checks": ["support_qr_images_and_zoom", "whole_book_layout", "font_size_controls", "code_wrap_controls", "wide_table_scroll", "core_scope", "official_image_sources_and_dimensions", "mobile_diagram_zoom_pan", "unique_anchors", "frontier_navigation", "local_code_link", "github_codespaces_links", "offline_math", "math_mobile_overflow", "reading_progress", "image_zoom", "search_hit", "search_empty", "concept_navigation",
+                    "checks": ["support_section_removed", "whole_book_layout", "font_size_controls", "code_wrap_controls", "wide_table_scroll", "core_scope", "official_image_sources_and_dimensions", "mobile_diagram_zoom_pan", "unique_anchors", "frontier_navigation", "local_code_link", "github_codespaces_links", "offline_math", "math_mobile_overflow", "reading_progress", "image_zoom", "search_hit", "search_empty", "concept_navigation",
                                "keyboard_shortcut", "mobile_drawer", "section_navigation"]},
                     ensure_ascii=False))
             finally:

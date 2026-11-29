@@ -103,6 +103,7 @@ p > .md-image:only-child:not(.md-img-error) img, p > img:only-child { display: b
 p > .md-image:only-child { display: inline-block; width: 100%; }
 #write .MathJax_Display { margin: 0.8em 0px 0px; }
 .md-math-block { width: 100%; overflow-x: auto; padding: 0.3em 0; }
+.md-math-img { display: block; max-width: none; height: auto; }
 .md-math-block:not(:empty)::after { display: none; }
 .MathJax_ref { fill: currentcolor; }
 [contenteditable="true"]:active, [contenteditable="true"]:focus, [contenteditable="false"]:active, [contenteditable="false"]:focus { outline: 0px; box-shadow: none; }
@@ -766,10 +767,6 @@ body:not(.code-wrap) #write pre.md-fences { white-space: pre; overflow-x: auto; 
 #write .code-fold-btn:hover { background: #e8f0fb; }
 /* 图放大：点 figure 里的图/SVG 弹全屏 */
 #write figure img, #write figure svg { cursor: zoom-in; }
-#write .book-support { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; margin: 1.5em 0; }
-#write .book-support figure { width: 240px; max-width: 100%; margin: 0; }
-#write .book-support img { display: block; width: 100%; height: auto; }
-#write .book-support figcaption { text-align: center; }
 .img-zoom {
   position: fixed; inset: 0; z-index: 99999; display: none; align-items: center;
   justify-content: center; padding: 24px; background: rgba(12, 20, 28, .86);

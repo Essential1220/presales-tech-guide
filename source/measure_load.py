@@ -1,4 +1,4 @@
-"""Measure local book load cost in installed Edge; loopback only, no external service."""
+"""Measure local book load cost in Chromium; loopback only, no external service."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -8,8 +8,9 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+from build_html import browser_executable
+
 ROOT = Path(__file__).resolve().parent.parent
-EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 
 OBSERVER = """
 window.__longTasks = [];
@@ -37,7 +38,11 @@ def run(page_name, viewport, cpu_rate):
     Thread(target=server.serve_forever, daemon=True).start()
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path=EDGE, headless=True)
+            launch_options = {"headless": True}
+            executable = browser_executable()
+            if executable:
+                launch_options["executable_path"] = executable
+            browser = p.chromium.launch(**launch_options)
             try:
                 page = browser.new_page(viewport=viewport)
                 cdp = page.context.new_cdp_session(page)
@@ -47,11 +52,8 @@ def run(page_name, viewport, cpu_rate):
                 page.add_init_script(OBSERVER)
                 page.goto(f"http://127.0.0.1:{server.server_port}/{page_name}", wait_until="load")
                 page.wait_for_timeout(300)
-                math_ms = page.evaluate("""async () => {
-                  if (!window.MathJax || !MathJax.startup) return null;
-                  const t = performance.now(); await MathJax.startup.promise; return Math.round(performance.now() - t);
-                }""")
-                page.wait_for_timeout(1500)
+                assert page.locator(".md-math-img").count() == 55
+                math_ms = 0
                 nav = page.evaluate("""() => {
                   const n = performance.getEntriesByType('navigation')[0];
                   const fcp = performance.getEntriesByName('first-contentful-paint')[0];
@@ -59,7 +61,7 @@ def run(page_name, viewport, cpu_rate):
                           load: Math.round(n.loadEventEnd), fcp: fcp ? Math.round(fcp.startTime) : null,
                           lcp: Math.round(window.__lcp), cls: +window.__cls.toFixed(4),
                           longTasks: window.__longTasks, nodes: document.getElementsByTagName('*').length,
-                          transfer: n.transferSize, mathContainers: document.querySelectorAll('mjx-container').length};
+                          transfer: n.transferSize, mathContainers: document.querySelectorAll('.md-math-img').length};
                 }""")
                 nav["mathAfterLoadMs"] = math_ms
                 nav["longTaskTotalMs"] = sum(d for _, d in nav["longTasks"])

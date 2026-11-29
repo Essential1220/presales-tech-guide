@@ -68,6 +68,17 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(result["tool_calls_used"], 3)
         self.assertEqual(result["answer"], "")
 
+    def test_empty_and_nonstring_final_content_are_not_completed(self):
+        empty = self.demo.run_agent("任务", planner=lambda step, state: {
+            "role": "assistant", "content": None, "tool_calls": []})
+        self.assertEqual((empty["status"], empty["answer"]), ("empty_response", ""))
+        for value in ({"answer": "看起来完成"}, 42, ["完成"]):
+            with self.subTest(content=value):
+                result = self.demo.run_agent("任务", planner=lambda step, state: {
+                    "role": "assistant", "content": value, "tool_calls": []})
+                self.assertEqual(result["status"], "invalid_model_output")
+                self.assertEqual(result["answer"], "")
+
     def test_schema_rejects_extra_boolean_and_nonfinite_json(self):
         bad = self.demo.make_call("bad", "calculator", {"expression": "600*2", "extra": True})
         observation, _ = self.demo.execute_call(bad)
@@ -175,6 +186,12 @@ class MCPTests(unittest.TestCase):
         unsupported = self.initialize(server)
         self.assertEqual(unsupported["result"]["protocolVersion"], "2025-06-18")
 
+    def test_initialize_notification_has_no_response(self):
+        server = self.demo.LocalMCPServer()
+        response = server.handle({"jsonrpc": "2.0", "method": "initialize", "params": {}})
+        self.assertIsNone(response)
+        self.assertFalse(server.initialize_received)
+
     def test_tool_call_errors_and_structured_result(self):
         server = self.demo.LocalMCPServer()
         self.initialize(server)
@@ -256,6 +273,20 @@ class RAGTests(unittest.TestCase):
         self.assertEqual(result["trace"][-1]["total"], 3)
         self.assertEqual([item["score"] for item in result["candidates"]], [2, 1, 1])
 
+    def test_insufficient_evidence_does_not_return_factual_answer(self):
+        original = self.demo.evidence_check
+        try:
+            self.demo.evidence_check = lambda claims, docs: {
+                "checks": [{"claim": claim, "supported": False} for claim in claims],
+                "supported": 0, "total": len(claims)}
+            result = self.demo.run_demo()
+        finally:
+            self.demo.evidence_check = original
+        self.assertEqual(result["status"], "insufficient_evidence")
+        self.assertIn("证据不足", result["answer"])
+        for claim in ("住宿上限600元", "需要增值税发票", "行程结束后30日内提交"):
+            self.assertNotIn(claim, result["answer"])
+
     def test_acl_freshness_and_untrusted_filtering(self):
         employee = self.demo.retrieve("住宿 上限 补贴")
         manager = self.demo.retrieve("住宿 上限 补贴", role="manager")
@@ -300,6 +331,25 @@ class EvaluationTests(unittest.TestCase):
         self.assertFalse(invalid["arguments_exact"])
         self.assertFalse(invalid["tool_correct"])
         self.assertFalse(invalid["tool_ok"])
+
+    def test_tool_correctness_checks_observation_result(self):
+        original = self.demo.run_agent
+        def tampered(*args, **kwargs):
+            result = original(*args, **kwargs)
+            if result["trace"] and result["trace"][-1]["tool"] == "calculator":
+                result["trace"][-1]["observation"]["result"] = 999
+            return result
+        try:
+            self.demo.run_agent = tampered
+            rows = self.demo.task_results()
+        finally:
+            self.demo.run_agent = original
+        normal = next(row for row in rows if row["id"] == "normal")
+        self.assertTrue(normal["tool_exact"])
+        self.assertTrue(normal["arguments_exact"])
+        self.assertTrue(normal["tool_ok"])
+        self.assertFalse(normal["results_exact"])
+        self.assertFalse(normal["tool_correct"])
 
 
 class SecurityTests(unittest.TestCase):

@@ -101,8 +101,10 @@ if empty_bq: probs.append("空 blockquote %d" % empty_bq)
 # 5 壳与图
 if new.count("ui-v3-js") != 1: probs.append("ui-v3 脚本数 %d ≠ 1" % new.count("ui-v3-js"))
 if new.count("presales_guide_reading") < 1: probs.append("阅读进度脚本丢失")
-img_ext = len(re.findall(r'src="images/', new))
-img_embed = len(re.findall(r'src="data:image/', new))
+img_ext = len(re.findall(r'src="images/(?!formulas/)', new))
+img_embed = len(re.findall(r'src="data:image/(?!svg\+xml)', new))
+math_external = len(re.findall(r'<img class="md-math-img" src="images/formulas/', new))
+math_embed = len(re.findall(r'<img class="md-math-img" src="data:image/svg\+xml;base64,', new))
 expected_images = 0
 for root, dirs, files in os.walk(os.path.join(ROOT, "md")):
     relative = os.path.relpath(root, os.path.join(ROOT, "md"))
@@ -118,7 +120,9 @@ for root, dirs, files in os.walk(os.path.join(ROOT, "md")):
         text = open(os.path.join(root, name), encoding="utf-8").read()
         expected_images += len(re.findall(r'src=["\']images/', text))
         expected_images += len(re.findall(r'!\[[^\]]*\]\(images/', text))
-print("外链图 %d / 内嵌图 %d / 正本期望 %d" % (img_ext, img_embed, expected_images))
+print("外链图 %d / 内嵌图 %d / 公式矢量 %d（外链 %d）/ 正本期望 %d" % (img_ext, img_embed, math_external + math_embed, math_external, expected_images))
+if math_external + math_embed != 55:
+    probs.append("公式矢量 %d ≠ 55" % (math_external + math_embed))
 if img_ext + img_embed != expected_images:
     probs.append("图片数 %d ≠ 正本期望 %d" % (img_ext + img_embed, expected_images))
 if img_ext and img_embed:

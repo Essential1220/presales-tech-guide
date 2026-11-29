@@ -47,6 +47,7 @@ def task_results() -> list[dict[str, Any]]:
                 {"query": "发票 报销 期限"},
                 {"expression": "600*2"},
             ],
+            "expected_results": [["travel-2026", "invoice-2026"], ["expense-2026", "invoice-2026"], 1200.0],
             "usage_k_tokens": (300, 120),
         },
         {
@@ -57,11 +58,13 @@ def task_results() -> list[dict[str, Any]]:
                 {"query": "发票 报销 期限"},
                 {"expression": "600*2"},
             ],
+            "expected_results": [["travel-2026", "invoice-2026"], ["expense-2026", "invoice-2026"]],
             "usage_k_tokens": (180, 60),
         },
         {
             "id": "invalid_args", "run": invalid, "task_success": False,
             "expected_tools": ["calculator"], "expected_arguments": [{"expression": "600*2"}],
+            "expected_results": [None],
             "usage_k_tokens": (80, 20),
         },
         {
@@ -73,6 +76,7 @@ def task_results() -> list[dict[str, Any]]:
                 {"query": "差旅住宿报销"},
                 {"claims": ["住宿上限600元", "需要增值税发票", "行程结束后30日内提交"]},
             ],
+            "expected_results": [True],
             "usage_k_tokens": (240, 100),
         },
     ]
@@ -85,15 +89,24 @@ def task_results() -> list[dict[str, Any]]:
                 else {"claims": [check["claim"] for check in item["checks"]]}
                 for item in run["trace"]
             ]
+            actual_results = [all(check["supported"] for check in run["trace"][-1]["checks"])]
         else:
             actual_tools = [item["tool"] for item in run.get("trace", [])]
             actual_arguments = [item.get("arguments") for item in run.get("trace", [])]
+            actual_results = []
+            for item in run.get("trace", []):
+                result = item.get("observation", {}).get("result")
+                actual_results.append([note["id"] for note in result]
+                                      if item["tool"] == "search_notes" and isinstance(result, list)
+                                      else result)
         row["actual_tools"] = actual_tools
         row["actual_arguments"] = actual_arguments
+        row["actual_results"] = actual_results
         row["tool_exact"] = actual_tools == row["expected_tools"]
         row["arguments_exact"] = actual_arguments == row["expected_arguments"]
         row["tool_ok"] = all(item.get("ok", True) for item in run.get("trace", []))
-        row["tool_correct"] = row["tool_exact"] and row["arguments_exact"] and row["tool_ok"]
+        row["results_exact"] = actual_results == row["expected_results"]
+        row["tool_correct"] = row["tool_exact"] and row["arguments_exact"] and row["tool_ok"] and row["results_exact"]
         row["steps"] = run["steps"] if "steps" in run else run["steps_used"]
         row["tool_calls"] = run.get("tool_calls", run.get("tool_calls_used", 0))
         input_k, output_k = row["usage_k_tokens"]
