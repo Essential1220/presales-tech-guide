@@ -34,11 +34,11 @@ def spans(s):
     return out
 
 
-# 12 个 h1 = 书名与十一篇；117 个 h2 = 111 节与六个前置/工具单元。
+# 12 个 h1 = 书名与十一篇；118 个 h2 = 112 节与六个前置/工具单元。
 n1, n2 = len(re.findall(r"<h1[ >]", new)), len(re.findall(r"<h2[ >]", new))
 print("h1=%d h2=%d" % (n1, n2))
 if n1 != 12: probs.append("h1 数 %d ≠ 12（书名 + 十一篇）" % n1)
-if n2 != 117: probs.append("h2 数 %d ≠ 117（111 节 + 6 前置/工具单元）" % n2)
+if n2 != 118: probs.append("h2 数 %d ≠ 118（112 节 + 6 前置/工具单元）" % n2)
 expected_order = [
     "第一篇人工智能基础篇", "第二篇机器学习篇", "第三篇深度学习篇", "第四篇大模型基础篇",
     "第五篇prompt-engineering-篇", "第六篇rag-检索增强篇", "第七篇模型优化篇-----大模型微调",

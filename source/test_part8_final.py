@@ -222,7 +222,7 @@ class IndependentArithmeticTests(unittest.TestCase):
 class ContentAndCliTests(unittest.TestCase):
     def test_utf8_anchors_figures_and_ending(self):
         identifiers = []
-        for n in range(1, 11):
+        for n in range(1, 12):
             raw = (MD / f"8.{n}.md").read_bytes()
             self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
             text = raw.decode("utf-8")

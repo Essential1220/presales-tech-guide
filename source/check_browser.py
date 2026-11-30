@@ -42,7 +42,7 @@ def reading_layout(page):
     }""")
     assert result['pageWidth'] <= result['viewport'], result
     assert not result['outside'], result
-    assert result['sections'] == 117 and result['formulas'] == 55, result
+    assert result['sections'] == 118 and result['formulas'] == 55, result
     return result
 
 
@@ -129,7 +129,7 @@ def main():
                 }""", timeout=2500)
                 page.screenshot(path=str(captures / "core-book-math-desktop.png"))
                 assert page.locator("#write h1").count() == 12
-                assert page.locator("#write h2").count() == 117
+                assert page.locator("#write h2").count() == 118
                 assert page.locator("#ui-sprint").inner_text() == "概念速查"
                 assert page.locator("#ui-toc a[data-target='第二十二篇agent动手篇']").count() == 1
                 assert page.locator("#ui-toc a[data-target='第十一篇云计算篇']").count() == 0
@@ -229,9 +229,22 @@ def main():
                 assert page.locator('#write #support-author').count() == 0
                 assert page.locator('#write .book-support').count() == 0
                 assert '请我喝瓶可乐' not in page.locator('#write').inner_text()
+                for width, height in ((1440, 1000), (390, 844)):
+                    page.set_viewport_size({'width': width, 'height': height})
+                    page.wait_for_function("document.body.classList.contains('ui-narrow') === " + str(width == 390).lower())
+                    if width == 390:
+                        page.locator('#ui-menu').click()
+                    page.locator('#ui-search').fill('8.11')
+                    page.locator('#ui-toc a[data-target="d811-context-engineering"]').click()
+                    page.wait_for_function("location.hash === '#d811-context-engineering'")
+                    page.wait_for_function("Math.abs(document.getElementById('d811-context-engineering').getBoundingClientRect().top) < 150")
+                    assert '上下文工程' in page.locator('#d811-context-engineering').inner_text()
+                    assert page.locator('#d811-budget').count() == 1
+                    reading_layout(page)
+                    page.screenshot(path=str(captures / ('context-engineering-desktop.png' if width == 1440 else 'context-engineering-mobile.png')))
                 assert not errors, errors
                 assert not external, external
-                print(json.dumps({"h1": 12, "h2": 117, "rendered_formulas": 55,
+                print(json.dumps({"h1": 12, "h2": 118, "rendered_formulas": 55,
                     "external_requests": external, "broken_images": broken, "reading_layouts": layouts,
                     "page_errors": errors, "desktop": str(captures / "core-book-desktop.png"),
                     "mobile": str(captures / "core-book-mobile.png"),

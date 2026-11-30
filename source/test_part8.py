@@ -40,6 +40,7 @@ FIRST_LINES = {
     8: "## 8.8 有哪些智能体开发框架？ {#88-有哪些智能体开发框架}",
     9: "## 8.9 什么是函数调用（Function Call）？为什么用到 Function Call？ {#810-什么是函数调用function-call为什么用到-function-call}",
     10: "## 8.10 怎么设计单 Agent 系统？ {#811-怎么设计单-agent-系统}",
+    11: "## 8.11 上下文工程：构建、预算、压缩、记忆与评测 {#d811-context-engineering}",
 }
 ORIGINAL_IDS = {
     1: {
@@ -81,6 +82,7 @@ ORIGINAL_IDS = {
         "4建立多层护栏-guardrails", "5什么时候该坚持用单智能体", "d810-memory", "d810-eval",
         "recap-8.10",
     },
+    11: {"d811-context-engineering", "d811-recap"},
 }
 FORBIDDEN = (
     "面试真题", "p-exam", "售前最值钱", "客户追问", "一句话总结", "客户会议室",
@@ -117,6 +119,8 @@ EXPECTED_SOURCE_URLS = {
     "https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works",
     "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
     "https://developers.openai.com/api/docs/guides/function-calling",
+    "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+    "https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/",
 }
 ID_RE = re.compile(r"\{#([^}\s]+)\}|\bid=['\"]([^'\"]+)['\"]")
 
@@ -447,6 +451,32 @@ class ContextAndEvaluationTests(unittest.TestCase):
         self.assertEqual(result["平均成本元"], 0.0166)
         with self.assertRaises(ValueError):
             self.evaluation.evaluate([])
+
+
+class ContextEngineeringTests(unittest.TestCase):
+    def test_context_budget_table_is_recomputable(self):
+        text = (MD / "8.11.md").read_text(encoding="utf-8")
+        rows = re.findall(r"^\| ([^|]+) \| (\d+) \| ([^|]+) \| (\d+) \|$", text, re.M)
+        self.assertEqual(len(rows), 7)
+        before = sum(int(row[1]) for row in rows)
+        after = sum(int(row[3]) for row in rows)
+        self.assertEqual(before, 13640)
+        self.assertEqual(after, 4480)
+        self.assertEqual(8192 - 1024 - 256 - after, 2432)
+        self.assertEqual(before - after, 9160)
+        self.assertIn("不是调用真实分词器所得", text)
+
+    def test_context_chapter_covers_lifecycle_and_evidence_boundaries(self):
+        text = (MD / "8.11.md").read_text(encoding="utf-8")
+        required = ("d811-builder", "d811-retrieval", "d811-budget", "d811-tool-results",
+                    "d811-compaction", "d811-memory", "d811-cache", "d811-isolation", "d811-evaluation")
+        for anchor in required:
+            with self.subTest(anchor=anchor):
+                self.assertIn("{#" + anchor + "}", text)
+        for boundary in ("记忆只能影响偏好排序", "仍属于模型可见输入并占窗口",
+                         "本地消息列表不等于服务端会话状态", "不是本节已运行真实模型"):
+            with self.subTest(boundary=boundary):
+                self.assertIn(boundary, text)
 
 
 class MarkdownTests(unittest.TestCase):
